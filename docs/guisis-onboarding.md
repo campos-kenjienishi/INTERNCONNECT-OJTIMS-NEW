@@ -26,7 +26,15 @@ All blocking states provide Open GuiSIS, Check Again and Sign Out. Sign Out clea
 
 Legacy GET `/registration` and POST `/register-user` now redirect to IdP sign-in, or to onboarding when an IdP onboarding session already exists. They cannot independently create local student accounts and bypass the requirement. Existing-account local and IdP sign-in are unchanged. Administrative imports/synchronization are outside this self-registration gate.
 
-## Validation
+## Student account information
+
+Student Account Information is read-only for all students. The page identifies GuiSIS as the information source, links to GuiSIS for corrections, and retains the existing server-side GuiSIS synchronization action. Direct requests to the student profile-edit endpoint return HTTP 403, including attempts to change another student's record. The password modal remains independent of the disabled profile fields; students can change only their own local password after current-password verification. OJT placement/company details and class workflows are separate and remain unchanged.
+
+Existing synchronization source rules are preserved: a populated program/course is retained from InternConnect's official PUPTAS-backed list rather than overwritten with GuiSIS free text. The read-only notice does not mean every academic field is independently verified by GuiSIS.
+
+`php artisan test tests/Feature/StudentProfileReadOnlyTest.php`
+
+## Onboarding validation
 
 `php artisan test tests/Feature/OnboardingIirTest.php`
 

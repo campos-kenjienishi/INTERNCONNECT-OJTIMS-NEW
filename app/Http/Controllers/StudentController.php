@@ -29,7 +29,6 @@ use Illuminate\Support\Facades\Log;
 use App\Helpers\AuditLogger;
 use App\Models\Company; // ADD THIS at the top
 use App\Services\GuidanceApiService;
-use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
@@ -211,79 +210,7 @@ public function home()
     }
     public function edit(Request $request, $email)
     {
-        // Check if the user exists
-    $user = User::where('email', $email)->first();
-        if (!$user) {
-            return back()->with('error', 'User not found.');
-        }
-
-        $request->validate([
-            'first_name' => ['required', 'regex:' . $this->nameValidationPattern()],
-            'middle_name' => ['nullable', 'regex:' . $this->nameValidationPattern()],
-            'last_name' => ['required', 'regex:' . $this->nameValidationPattern()],
-            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'studentNum' => ['required', 'regex:' . $this->studentNumberValidationPattern()],
-            'academic_year_start' => ['required', 'integer'],
-            'academic_year_end' => ['required', 'integer', 'gt:academic_year_start'],
-            'year_and_section' => ['required', 'regex:' . $this->yearAndSectionValidationPattern()],
-        ], array_merge(
-            $this->nameValidationMessages(),
-            $this->studentNumberValidationMessages(),
-            $this->yearAndSectionValidationMessages(),
-            [
-                'email.required' => 'Email is required.',
-                'email.email' => 'Please enter a valid email address.',
-                'email.unique' => 'This email is already in use.',
-                'academic_year_start.required' => 'Start year is required.',
-                'academic_year_start.integer' => 'Start year must be a valid year.',
-                'academic_year_end.required' => 'End year is required.',
-                'academic_year_end.integer' => 'End year must be a valid year.',
-                'academic_year_end.gt' => 'End year must be later than the start year.',
-            ]
-        ));
- 
-
-
-                // Update user data
-                $user->first_name = $request->first_name;
-                $user->middle_name = $request->middle_name;
-                $user->last_name = $request->last_name;
-                $user->full_name = $user->first_name . ' ' . $user->last_name;
-                $user->suffix = $request->suffix;
-                $user->email = $request->email;
-
-
-    
-            // Check if the student exists and update its data
-            $student = Student::where('user_id', $user->id)->first();
-
-            if (!$student) {
-                $student = new Student();
-                $student->user_id = $user->id;
-            }
-     
-                
-                $student->address = $request->address;
-                $student->contact_number = $request->contact_number;
-                $student->date_of_birth = $request->date_of_birth;
-                $student->course = $request->course;
-                $student->year_and_section = $request->year_and_section;
-                $student->school_year_start = $request->academic_year_start;
-                $student->school_year_end = $request->academic_year_end;
-                $student->studentNum = $request->studentNum;
-                $student->adviser_name = $request->adviser_name ?: $student->adviser_name;
-                $student->user_id = $user->id;
-                $student->save();
-                $user->save();
-                AuditLogger::log(
-                    'Student Account',       // module
-                    'update',                // action
-                    'Updated personal information',  // description
-                    $user->id                // affected user ID
-                );
-    
-            return back()->with('success', 'You have updated the information successfully!');
-      
+        abort(403, 'Student profile information is managed by GuiSIS and cannot be edited in InternConnect.');
     }
 
     protected function nameValidationPattern(): string

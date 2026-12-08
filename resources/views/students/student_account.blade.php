@@ -214,7 +214,7 @@
                     </div>
 
                     <button class="btn-change-pass" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
-                        <i class="fa fa-lock"></i> Change Password
+                        <i class="fa fa-lock"></i> Change Local Password
                     </button>
                 </div>
             </div>
@@ -225,10 +225,10 @@
                 <!-- Account Details Form -->
                 <div class="form-card">
                     <div class="form-card-header">
-                        <div class="header-icon"><i class="fa fa-user-edit"></i></div>
+                        <div class="header-icon"><i class="fa fa-lock"></i></div>
                         <div>
                             <h2>Personal Details</h2>
-                            <p>Update your personal and academic information below</p>
+                            <p>Your personal and academic information is read-only</p>
                         </div>
                     </div>
 
@@ -256,9 +256,16 @@
                             </div>
                         @endif
 
-                        <form action="{{ url('/student/edit', $data->email) }}" method="post" id="studentProfileForm" data-email-check-url="{{ route('check-email-availability') }}" data-current-user-id="{{ $data->id }}">
-                            @csrf
-                            @method('PUT')
+                        <div class="profile-source-notice" id="profileSourceNotice" role="note">
+                            <i class="fa fa-shield-alt" aria-hidden="true"></i>
+                            <div>
+                                <strong>Profile information is managed by GuiSIS</strong>
+                                <p>Your personal information is sourced from the Guidance System (GuiSIS). Personal and academic information cannot be changed here. For corrections, update your IIR in GuiSIS or contact Guidance, then select <strong>Sync from Guidance System (GuiSIS)</strong>. You can still change your local password.</p>
+                                <a href="{{ config('services.guisis.website_url') }}" target="_blank" rel="noopener noreferrer">Open GuiSIS <i class="fa fa-external-link-alt" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a>
+                            </div>
+                        </div>
+                        <fieldset disabled class="profile-readonly-fields" aria-describedby="profileSourceNotice">
+                            <legend class="visually-hidden">Student profile information (read-only)</legend>
 
                             <!-- Name -->
                             <div class="section-title"><i class="fa fa-user"></i> Name</div>
@@ -327,12 +334,7 @@
                                 <div class="field-group">
                                     <label class="field-label"><i class="fa fa-university"></i> Program</label>
                                     <select name="course" class="field-select">
-                                        @foreach ($course as $courseI)
-                                            <option value="{{ $courseI->course }}"
-                                                {{ $courseI->course == $data->course ? 'selected' : '' }}>
-                                                {{ $courseI->course }}
-                                            </option>
-                                        @endforeach
+                                        <option value="{{ $data->course }}">{{ $data->course ?? 'Not provided' }}</option>
                                     </select>
                                 </div>
                                 <div class="field-group has-bubble">
@@ -345,27 +347,18 @@
                                 <div class="field-group">
                                     <label class="field-label"><i class="fa fa-calendar-alt"></i> School Year</label>
                                     <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;">
-                                        <select name="academic_year_start" id="academic_year_start" class="field-select" required>
-                                            <option value="">Start Year</option>
-                                            @for ($year = (date('Y') - 10); $year <= (date('Y') + 10); $year++)
-                                                <option value="{{ $year }}" {{ (string) ($data->school_year_start ?? '') === (string) $year ? 'selected' : '' }}>{{ $year }}</option>
-                                            @endfor
+                                        <select name="academic_year_start" id="academic_year_start" class="field-select">
+                                            <option value="{{ $data->school_year_start }}">{{ $data->school_year_start ?? 'Not provided' }}</option>
                                         </select>
                                         <span style="color:#888;font-weight:700;">-</span>
-                                        <select name="academic_year_end" id="academic_year_end" class="field-select" required>
-                                            <option value="">End Year</option>
+                                        <select name="academic_year_end" id="academic_year_end" class="field-select">
+                                            <option value="{{ $data->school_year_end }}">{{ $data->school_year_end ?? 'Not provided' }}</option>
                                         </select>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="form-footer">
-                                <button type="submit" class="btn-update">
-                                    <i class="fa fa-save"></i> Save Changes
-                                </button>
-                            </div>
-
-                        </form>
+                        </fieldset>
                     </div>
                 </div>
             </div>
