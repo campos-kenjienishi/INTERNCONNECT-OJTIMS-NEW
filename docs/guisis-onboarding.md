@@ -1,0 +1,33 @@
+# Mandatory GuiSIS IIR for new student onboarding
+
+New students entering the IdP onboarding flow must have a GuiSIS IIR/student profile before InternConnect creates their account. Existing accounts and their login flows are unchanged.
+
+Both GET `/onboarding` and POST `/onboarding/{email}` request the documented `GET /integrations/students/idp/{idpUuid}` endpoint afresh, using the existing M2M credentials. This avoids the general student-list cache and name-only matching. If the returned UUID is present, it must match. The submitted student number must match the verified record, and the route email must match the IdP onboarding session.
+
+## Verification scope
+
+Per the requested GuiSIS flow, the IIR is represented by the student's profile. A successful profile response containing a student number allows onboarding. This is a **profile-presence requirement**, not an independent verification that every IIR field is filled or university-approved. The supplied API reference does not document a separate completion flag. If GuiSIS exposes one later, extend the verifier accordingly.
+
+1. A new student signs in to InternConnect using IdP.
+2. If no GuiSIS profile exists, InternConnect displays “No IIR detected.”
+3. The student selects **Open GuiSIS**, signs in or creates an account there, then completes/submits the IIR.
+4. The student returns to InternConnect and selects **Check Again**.
+5. Once the profile exists, onboarding continues with prefilled details and a verified, read-only student number.
+
+`GUISIS_WEBSITE_URL` defaults to `https://www.guisis.dllbsit2027.com/`. Override it if the official website changes, then refresh Laravel's cached configuration using the deployment procedure.
+
+## Blocking states
+
+- HTTP 404 from the authenticated profile lookup: “No IIR detected,” instructions to complete the IIR in GuiSIS.
+- Successful profile missing its student number: incomplete-record guidance.
+- API/authentication failure, timeout, invalid response or mismatched UUID: temporary-unavailability notice, never manual registration.
+
+All blocking states provide Open GuiSIS, Check Again and Sign Out. Sign Out clears the local onboarding session. No account or demographic record is created while blocked. Retry and final submission both check afresh, so newly created GuiSIS profiles do not wait for the student-list cache to expire.
+
+Legacy GET `/registration` and POST `/register-user` now redirect to IdP sign-in, or to onboarding when an IdP onboarding session already exists. They cannot independently create local student accounts and bypass the requirement. Existing-account local and IdP sign-in are unchanged. Administrative imports/synchronization are outside this self-registration gate.
+
+## Validation
+
+`php artisan test tests/Feature/OnboardingIirTest.php`
+
+Automated tests use synthetic API responses and isolated SQLite databases, not live student accounts. Verify the real profile response shape and missing-record-to-Check-Again flow in staging before release.

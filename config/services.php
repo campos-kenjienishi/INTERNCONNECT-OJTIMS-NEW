@@ -68,6 +68,7 @@ return [
     ],
 
     'guisis' => [
+        'website_url' => env('GUISIS_WEBSITE_URL', 'https://www.guisis.dllbsit2027.com/'),
         'base_url' => env('GUISIS_BASE_URL', 'https://api-guisis.dllbsit2027.com/api/v1'),
         'api_key' => env('GUISIS_API_KEY', ''),
         'client_id' => env('GUISIS_CLIENT_ID', ''),

@@ -352,17 +352,14 @@ class AuthController extends Controller
             return redirect('/')->with('fail', 'No active onboarding session found.');
         }
 
-        // Auto-search student in GuiSIS by UUID, email, or name
-        $guisisData = null;
-        try {
-            $guisisData = $guidanceApi->findStudentProfile(
-                $idp['idp_user_id'] ?? null,
-                $idp['email'] ?? null,
-                ($idp['first_name'] ?? '') . ' ' . ($idp['last_name'] ?? '')
-            );
-        } catch (\Throwable $e) {
-            Log::warning('Onboarding GuiSIS lookup error: ' . $e->getMessage());
+        $eligibility = $guidanceApi->checkOnboardingIir($idp['idp_user_id'] ?? null, $idp['email'] ?? null);
+        if ($eligibility['status'] !== 'verified') {
+            return response()->view('auth.onboarding-iir-required', [
+                'status' => $eligibility['status'],
+            ], $eligibility['status'] === 'unavailable' ? 503 : 200);
         }
+
+        $guisisData = $eligibility['profile'];
 
         $professors = Professor::all();
         $courses = Courses::all();
@@ -374,6 +371,23 @@ class AuthController extends Controller
     public function storeOnboarding(Request $request, string $email, GuidanceApiService $guidanceApi)
     {
         $idp = Session::get('idp_onboarding_data');
+
+        if (!$idp || empty($idp['idp_user_id']) || empty($idp['email'])) {
+            return redirect('/')->with('fail', 'No active onboarding session found.');
+        }
+
+        abort_unless(strcasecmp($email, $idp['email']) === 0, 403);
+
+        $eligibility = $guidanceApi->checkOnboardingIir($idp['idp_user_id'], $idp['email']);
+        if ($eligibility['status'] !== 'verified') {
+            return redirect()->route('onboarding.show')->with('fail', 'Registration requires your GuiSIS IIR/student profile. Please check again.');
+        }
+
+        $profile = $eligibility['profile'];
+        $studentNumber = $profile['studentNumber'] ?? $profile['student_number'] ?? $profile['studentNum'] ?? '';
+        if ($request->input('studentNum') !== $studentNumber) {
+            return redirect()->route('onboarding.show')->withErrors(['studentNum' => 'Use the student number on your verified GuiSIS record.']);
+        }
 
         $request->validate([
             'studentNum' => ['required', 'regex:' . $this->studentNumberValidationPattern()],
@@ -513,11 +527,9 @@ class AuthController extends Controller
         return view("auth.login");
     }
 
-    public function registration(){
-        $data=Professor::all();
-        $course=Courses::all();
-        $schedules = Schedule::with('subject')->get();
-        return view('auth.registration', compact('data','course','schedules'));
+    public function registration()
+    {
+        return redirect()->route(Session::has('idp_onboarding_data') ? 'onboarding.show' : 'idp.redirect');
     }
 
     public function checkEmailAvailability(Request $request)
@@ -551,73 +563,9 @@ class AuthController extends Controller
         ]);
     }
 
-    public function registerUser(Request $request){
-        $request->validate([
-            'first_name' => ['required', 'regex:' . $this->nameValidationPattern()],
-            'middle_name' => ['nullable', 'regex:' . $this->nameValidationPattern()],
-            'last_name' => ['required', 'regex:' . $this->nameValidationPattern()],
-            'email'=>'required|email|unique:users,email',
-            'studentNum' => ['required', 'regex:' . $this->studentNumberValidationPattern()],
-            'course' => ['required', 'string', 'max:255'],
-            'adviser_name' => ['required', 'string', 'max:255'],
-            'academic_year_start' => ['required', 'integer'],
-            'academic_year_end' => ['required', 'integer', 'gt:academic_year_start'],
-            'year_and_section' => ['required', 'regex:' . $this->yearAndSectionValidationPattern()],
-            'password' => $this->passwordRules(),
-            'confirm_password' => 'required|same:password',
-        ], array_merge(
-            $this->nameValidationMessages(),
-            $this->studentNumberValidationMessages(),
-            $this->yearAndSectionValidationMessages(),
-            [
-                'course.required' => 'Course is required.',
-                'adviser_name.required' => 'Please select a professor or select "Not Yet Listed".',
-                'academic_year_start.required' => 'Start year is required.',
-                'academic_year_start.integer' => 'Start year must be a valid year.',
-                'academic_year_end.required' => 'End year is required.',
-                'academic_year_end.integer' => 'End year must be a valid year.',
-                'academic_year_end.gt' => 'End year must be later than the start year.',
-            ],
-            $this->passwordValidationMessages('password', 'confirm_password')
-        ));
-        $student = new OJTInformation();
-        $user =new User();
-        $studentE =new Student();
-        $user->first_name = $request->first_name;
-        $user->middle_name = $request->middle_name;
-        $user->last_name = $request->last_name;
-        $user->email = $request->email;
-        $user->password = Hash::make($request->password);
-        $user->full_name = $user->first_name . ' ' . $user->last_name;
-        $student->studentNum =  $request->studentNum;
-        $studentE->studentNum =$request->studentNum;
-        $studentE->course = $request->course;
-        $studentE->year_and_section =$request->year_and_section;
-        $studentE->school_year_start = $request->academic_year_start;
-        $studentE->school_year_end   = $request->academic_year_end;
-        $studentE->adviser_name =$request->adviser_name;
-
-        $res = $user->save();
-        $studentE->user_id = $user->id;
-        $student->save();
-        $studentE->save();
-
-        if ($res) {
-            $this->autoAssignStudentToMatchingClass($user, $studentE);
-        }
-
-        if($res){
-            AuditLogger::log(
-                'Student Account',
-                'create',
-                'Registered new student: ' . $user->full_name,
-                $user->id
-            );
-            return back()->with('success','You have registered successfully!');
-        }
-        else{
-            return back()->with('fail','Oh no! Something went wrong.');
-        }
+    public function registerUser()
+    {
+        return $this->registration();
     }
 
     protected function autoAssignStudentToMatchingClass(User $user, Student $studentProfile): void

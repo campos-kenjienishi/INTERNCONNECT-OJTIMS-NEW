@@ -262,6 +262,61 @@ class GuidanceApiService
         return $matchedProfile;
     }
 
+    public function checkOnboardingIir(?string $idpUuid, ?string $email): array
+    {
+        $unavailable = ['status' => 'unavailable', 'profile' => null];
+        $idpUuid = strtolower(trim($idpUuid ?? ''));
+        $email = strtolower(trim($email ?? ''));
+
+        if ($idpUuid === '' || $email === '') {
+            return $unavailable;
+        }
+
+        try {
+            $token = $this->getM2MToken();
+            if (!$token) {
+                return $unavailable;
+            }
+
+            $response = Http::withOptions(['verify' => $this->verifyTls])
+                ->timeout(8)
+                ->connectTimeout(3)
+                ->withToken($token)
+                ->acceptJson()
+                ->get($this->baseUrl . '/integrations/students/idp/' . rawurlencode($idpUuid));
+
+            if ($response->status() === 404) {
+                return ['status' => 'missing', 'profile' => null];
+            }
+
+            $json = $response->json();
+            if (!$response->successful() || !is_array($json) || (($json['status'] ?? 'success') !== 'success')) {
+                return $unavailable;
+            }
+
+            $profile = array_key_exists('data', $json) ? $json['data'] : $json;
+            if (!is_array($profile) || array_is_list($profile)) {
+                return $unavailable;
+            }
+
+            $profileUuid = strtolower(trim((string) ($profile['idpUuid'] ?? '')));
+            if ($profileUuid !== '' && $profileUuid !== $idpUuid) {
+                return $unavailable;
+            }
+
+            $studentNumber = $profile['studentNumber'] ?? $profile['student_number'] ?? $profile['studentNum'] ?? null;
+            if (!is_string($studentNumber) || trim($studentNumber) === '') {
+                return ['status' => 'incomplete', 'profile' => null];
+            }
+
+            return ['status' => 'verified', 'profile' => $profile];
+        } catch (\Throwable $exception) {
+            Log::warning('GuiSIS onboarding IIR verification failed.');
+        }
+
+        return $unavailable;
+    }
+
     /**
      * Endpoint: GET /integrations/students/{studentNumber}
      */
