@@ -44,6 +44,7 @@ Route::get('/auth/callback', [AuthController::class, 'handleIdpCallback'])->name
 
 // IdP Onboarding
 Route::get('/onboarding', [AuthController::class, 'showOnboarding'])->name('onboarding.show');
+Route::post('/onboarding/sign-out', [AuthController::class, 'logout'])->name('onboarding.cancel');
 Route::post('/onboarding/{email}', [AuthController::class, 'storeOnboarding'])->name('onboarding.store');
 
 Route::get('/login', [AuthController::class,'login'])->name('login');

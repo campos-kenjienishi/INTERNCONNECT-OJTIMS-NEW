@@ -57,13 +57,6 @@
                                     <strong class="alert-title">Guidance System (GuiSIS) Match:</strong> Your academic record was auto-found! Details have been pre-filled for verification.
                                 </div>
                             </div>
-                        @else
-                            <div class="alert alert-info-custom d-flex align-items-center mb-3">
-                                <i class="fa fa-info-circle me-2 alert-icon"></i>
-                                <div>
-                                    <strong class="alert-title">Manual Registration:</strong> Record not found in Guidance System (GuiSIS). Please complete your profile details manually.
-                                </div>
-                            </div>
                         @endif
                         <div class="reg-header mb-3">
                             <h2>Personal Information</h2>
@@ -124,7 +117,7 @@
                                 <label class="form-label">Student Number <span style="color:#fca5a5;">*</span></label>
                                 <div class="input-wrap">
                                     <i class="fa fa-id-card i-icon"></i>
-                                    <input type="text" name="studentNum" class="form-control" required placeholder="Enter student number" value="{{ old('studentNum', $fetchedStudentNum) }}">
+                                    <input type="text" name="studentNum" class="form-control" required readonly value="{{ $fetchedStudentNum }}">
                                 </div>
                             </div>
                             <div class="field-group span-3">
