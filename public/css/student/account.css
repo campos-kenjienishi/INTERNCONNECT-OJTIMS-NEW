@@ -1,5 +1,57 @@
 /* Student Styles */
 
+.profile-source-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding: 18px;
+    border: 1px solid #e7cfa5;
+    border-left: 4px solid #b7791f;
+    border-radius: 12px;
+    background: #fff9ed;
+    color: #5f3b13;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.profile-source-notice > i {
+    margin-top: 4px;
+    font-size: 18px;
+}
+
+.profile-source-notice p {
+    margin: 5px 0 8px;
+}
+
+.profile-source-notice a {
+    color: #8b171b;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.profile-readonly-fields {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.profile-readonly-fields :disabled {
+    opacity: 1;
+    cursor: default;
+    -webkit-text-fill-color: currentColor;
+}
+
+html.dark-mode .profile-source-notice,
+body.dark-mode .profile-source-notice {
+    border-color: #70582c;
+    background: #30271c;
+    color: #f3dfbd;
+}
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         :root {

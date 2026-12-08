@@ -90,6 +90,8 @@ class AccountInfo extends Controller
 
     public function change_password(Request $request, $id)
 {
+    abort_unless((int) Session::get('loginId') === (int) $id, 403);
+
     $request->validate([
         'current_password' => 'required',
         'confirm_password' => 'required|same:new_password',
@@ -105,7 +107,7 @@ class AccountInfo extends Controller
         'confirm_password.same' => 'Password confirmation does not match.',
     ]);
 
-    $user = User::find($id);
+    $user = User::findOrFail($id);
 
     // Check if the entered current password matches the one in the database
     if (Hash::check($request->current_password, $user->password)) {
