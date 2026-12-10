@@ -55,6 +55,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'last_login_at'     => 'datetime',
         'last_activity_at'  => 'datetime',
+        'student_setup_guide_seen_at' => 'datetime',
         'password'          => 'hashed',
         'has_local_password'=> 'boolean',
     ];

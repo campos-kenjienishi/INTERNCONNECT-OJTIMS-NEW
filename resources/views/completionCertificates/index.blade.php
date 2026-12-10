@@ -113,7 +113,7 @@
                 $professorValidationSkipped = $currentCertificate?->professorValidationWasSkipped() ?? false;
                 $professorRejected = $currentCertificate?->status === 'professor_rejected';
             @endphp
-            <section class="coc-hero">
+            <section class="coc-hero" data-tour-target="certificate">
                 <div class="coc-hero-icon"><i class="fa fa-award"></i></div>
                 <div>
                     <span class="eyebrow">Official OJT Completion Document</span>
@@ -548,6 +548,8 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="{{ vasset('js/sidebar-persist.js') }}"></script>
 @if($portal === 'student')
     @include('partials.upload-validation')
+    @include('students.setup-tour')
+    <script src="{{ vasset('assets/js/voice-input.js') }}" defer></script>
 @endif
 </body>
 </html>

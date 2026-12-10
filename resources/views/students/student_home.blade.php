@@ -445,5 +445,6 @@
     <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
     @include('partials.password-setup-modal')
     @include('students.terms_modal')
+    @include('students.setup-tour')
 </body>
 </html>

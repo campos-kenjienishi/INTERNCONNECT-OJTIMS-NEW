@@ -152,6 +152,7 @@ Route::middleware([
     \App\Http\Middleware\RoleMiddleware::class . ':0',
 ])->group(function () {
     Route::get('/student/home', [StudentController::class, 'home'])->name('student_home');
+    Route::post('/student/setup-guide/welcome', [\App\Http\Controllers\StudentSetupGuideController::class, 'acknowledgeWelcome'])->name('student.setup-guide.welcome');
     Route::match(['get', 'post'], 'student/login',[AuthController::class, 'logout']);
     Route::get('/student/accountinfo', [StudentController::class,'student_acc']);
     Route::put('/student/edit/{email}', [StudentController::class,'edit']);

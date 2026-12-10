@@ -1,0 +1,310 @@
+#studentSetupGuide {
+    font-family: 'Poppins', system-ui, sans-serif;
+    font-size: 13px;
+}
+
+#studentSetupGuide [hidden] {
+    display: none !important;
+}
+
+#studentSetupGuide .setup-guide-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+}
+
+#studentSetupGuide .setup-guide-shade,
+#studentSetupGuide .setup-guide-center-block,
+#studentSetupGuide .setup-guide-spotlight {
+    position: fixed;
+    box-sizing: border-box;
+}
+
+#studentSetupGuide .setup-guide-shade {
+    background: rgba(14, 8, 17, .76);
+    pointer-events: auto;
+}
+
+#studentSetupGuide .setup-guide-center-block {
+    background: transparent;
+    pointer-events: auto;
+}
+
+#studentSetupGuide .setup-guide-spotlight {
+    border: 3px solid #ffd36d;
+    border-radius: 12px;
+    box-shadow: 0 0 0 4px #ffd36d26, 0 0 28px #ffd36d44;
+    pointer-events: none;
+}
+
+#studentSetupGuide .setup-guide-panel {
+    position: fixed;
+    right: 18px;
+    width: min(375px, calc(100vw - 32px));
+    max-height: calc(100dvh - 28px);
+    overflow: auto;
+    padding: 0;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    border: 1px solid #e7cfac;
+    border-radius: 18px;
+    background: #fffdf8 !important;
+    color: #2d1c24 !important;
+    box-shadow: 0 18px 60px #0006;
+}
+
+#studentSetupGuide .setup-guide-panel.is-centered {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    width: min(440px, calc(100vw - 32px));
+    transform: translate(-50%, -50%);
+}
+
+#studentSetupGuide .setup-guide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px 12px 20px;
+    background: linear-gradient(120deg, #6b1120, #37080f);
+    color: #fff;
+}
+
+#studentSetupGuide .setup-guide-brand {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+}
+
+#studentSetupGuide .setup-guide-brand > span {
+    color: #ffd36d;
+}
+
+#studentSetupGuide .setup-guide-brand small {
+    display: block;
+    margin-top: 2px;
+    color: #edcfcf;
+    font-size: 8px;
+    letter-spacing: 1.8px;
+    font-weight: 500;
+}
+
+#studentSetupGuide .setup-guide-header > div {
+    display: flex;
+    gap: 2px;
+}
+
+#studentSetupGuide .setup-guide-header button {
+    width: 38px;
+    height: 38px;
+    border: 1px solid #ffffff33;
+    border-radius: 9px;
+    color: #fff !important;
+    background: transparent !important;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+#studentSetupGuide .setup-guide-body {
+    padding: 22px;
+}
+
+#studentSetupGuide .setup-guide-eyebrow {
+    margin: 0 0 8px;
+    color: #81531a;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+#studentSetupGuide .setup-guide-progress {
+    height: 5px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #ece3d5;
+}
+
+#studentSetupGuide .setup-guide-progress span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #bd7d17, #ffd36d);
+}
+
+#studentSetupGuide h2 {
+    margin: 0 0 12px;
+    color: #3c1521 !important;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -.5px;
+}
+
+#studentSetupGuide .setup-guide-bud-intro {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+#studentSetupGuide .setup-guide-bud {
+    flex: 0 0 84px;
+    width: 84px;
+    height: 96px;
+    object-fit: contain;
+    filter: drop-shadow(0 5px 6px #84351922);
+}
+
+#studentSetupGuide .setup-guide-bud-intro > div {
+    min-width: 0;
+}
+
+#studentSetupGuide .setup-guide-bud-intro h2 {
+    margin: 5px 0 0;
+    font-size: 20px;
+}
+
+#studentSetupGuide .setup-guide-bud-label {
+    color: #81531a !important;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+#studentSetupGuide .setup-guide-bud-message {
+    margin: 0 0 14px;
+    padding: 9px 12px;
+    border-left: 3px solid #e6b95d;
+    border-radius: 0 8px 8px 0;
+    background: #fff3dc;
+    color: #6b454e !important;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+#studentSetupGuide #setupGuideDescription {
+    margin: 0 0 15px;
+    color: #62535b !important;
+    font-size: 12px;
+    line-height: 1.85;
+}
+
+#studentSetupGuide .setup-guide-hint,
+#studentSetupGuide .setup-guide-storage {
+    margin: 12px 0;
+    padding: 12px;
+    border: 1px solid #ead2a9;
+    border-radius: 9px;
+    background: #fff3da;
+    color: #694918;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+#studentSetupGuide .setup-guide-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 16px 0;
+    color: #3c2831 !important;
+    font-size: 12px;
+    line-height: 1.6;
+    cursor: pointer;
+}
+
+#studentSetupGuide .setup-guide-confirm span {
+    color: #3c2831 !important;
+}
+
+#studentSetupGuide .setup-guide-confirm input {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: #7a1823;
+}
+
+#studentSetupGuide .setup-guide-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+#studentSetupGuide .setup-guide-actions button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #dfd1c8;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#studentSetupGuide .setup-guide-secondary {
+    background: #fff !important;
+    color: #5f2833 !important;
+}
+
+#studentSetupGuide .setup-guide-primary {
+    border-color: #f4c456 !important;
+    background: #ffd36d !important;
+    color: #38170a !important;
+}
+
+#studentSetupGuide button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+#studentSetupGuide button:not(:disabled):hover {
+    filter: brightness(.95);
+}
+
+#studentSetupGuide .setup-guide-footnote {
+    margin: 16px 0 0;
+    color: #786b72;
+    font-size: 9px;
+    line-height: 1.7;
+}
+
+#studentSetupGuide button:focus-visible,
+#studentSetupGuide input:focus-visible,
+#studentSetupGuide .setup-guide-panel:focus-visible {
+    outline: 3px solid #d49c2e;
+    outline-offset: 3px;
+}
+
+#studentSetupGuide .is-minimized .setup-guide-body {
+    display: none;
+}
+
+[data-tour-target] {
+    scroll-margin-top: 90px;
+}
+
+@media (max-width: 700px) {
+    #studentSetupGuide .setup-guide-panel:not(.is-centered) {
+        right: 12px;
+        width: calc(100vw - 24px);
+        max-height: 55dvh;
+    }
+
+    #studentSetupGuide .setup-guide-body {
+        padding: 18px;
+    }
+
+    #studentSetupGuide h2 {
+        font-size: 20px;
+    }
+}
+
+@media print {
+    #studentSetupGuide {
+        display: none !important;
+    }
+}

@@ -160,7 +160,7 @@
         @endif
 
         <!-- Classes Table Card -->
-        <div class="table-card">
+        <div class="table-card" data-tour-target="class" data-tour-joined="{{ $currentClass ? '1' : '0' }}">
             <div class="table-card-header">
                 <div class="header-icon"><i class="fa fa-chalkboard"></i></div>
                 <div>
@@ -619,5 +619,6 @@
 </script>
 <script src="{{ vasset('js/student/class.js') }}?v={{ time() }}" defer></script>
 <script src="{{ vasset('assets/js/voice-input.js') }}?v={{ time() }}" defer></script>
+@include('students.setup-tour')
 </body>
 </html>

@@ -46,6 +46,28 @@
 
         document.body.appendChild(wrapper);
 
+        var roleBadge = document.querySelector('.topbar-badge, .user-role');
+        var studentPage = /\/student\//i.test(window.location.pathname) || /student/i.test(roleBadge ? roleBadge.textContent : '');
+        if (studentPage) {
+            var tutorialButton = document.createElement('button');
+            tutorialButton.type = 'button';
+            tutorialButton.id = 'icBtnStudentTutorial';
+            tutorialButton.className = 'ic-speed-dial-item';
+            tutorialButton.title = 'Student Tutorial with Bud';
+            tutorialButton.innerHTML = '<span class="ic-item-emblem"><i class="fas fa-map-signs" aria-hidden="true"></i></span><span class="ic-item-label">Student Tutorial</span>';
+            wrapper.querySelector('#icSpeedDialMenu').appendChild(tutorialButton);
+            tutorialButton.addEventListener('click', function (event) {
+                event.stopPropagation();
+                closeSpeedDial();
+                var guide = document.getElementById('studentSetupGuide');
+                if (guide && guide.dataset.initialized === 'true') {
+                    window.dispatchEvent(new CustomEvent('internconnect:open-student-guide'));
+                } else {
+                    window.location.assign('/student/home?setup-guide=1');
+                }
+            });
+        }
+
         // Inject Voice Guide Modal
         if (!document.getElementById("voiceInputGuideModal")) {
             var modalEl = document.createElement("div");
