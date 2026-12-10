@@ -134,7 +134,7 @@
     <div class="page-content">
 
         <!-- Page Header -->
-        <div class="page-header">
+        <div class="page-header" data-tour-target="requirements">
             <div>
                 <h1>File <span>Requirements</span></h1>
                 <div class="breadcrumb">
@@ -792,5 +792,6 @@
     @include('partials.upload-validation')
     <script src="{{ vasset('js/student/file-req.js') }}?v={{ time() }}" defer></script>
     <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('students.setup-tour')
 </body>
 </html>

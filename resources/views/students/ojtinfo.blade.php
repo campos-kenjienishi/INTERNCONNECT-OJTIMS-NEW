@@ -171,7 +171,7 @@
                     </div>
                 @endif
 
-                <form action="{{ url('/student/ojtEdit', $studentNum ?? ($data->studentNum ?? '')) }}" method="post">
+                <form action="{{ url('/student/ojtEdit', $studentNum ?? ($data->studentNum ?? '')) }}" method="post" data-tour-target="ojt" data-tour-saved="{{ !empty(optional($user)->company_name) && !empty(optional($user)->company_address) ? '1' : '0' }}">
                     @csrf
                     @method('PUT')
 
@@ -292,5 +292,6 @@
 
     <script src="{{ vasset('js/student/ojt-info.js') }}"></script>
     <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('students.setup-tour')
 </body>
 </html>

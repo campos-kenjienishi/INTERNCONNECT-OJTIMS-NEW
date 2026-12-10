@@ -27,7 +27,7 @@
         </div>
     @endif
 
-    <div class="card-shell section-gap">
+    <div class="card-shell section-gap" data-tour-target="evaluation">
         <div class="card-header-shell">
             <h2><span class="header-icon"><i class="fa fa-paper-plane"></i></span> Send Evaluation Form</h2>
         </div>
@@ -197,5 +197,6 @@
 </script>
     <script src="{{ vasset('js/student/evaluation.js') }}"></script>
     <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('students.setup-tour')
 </body>
 </html>

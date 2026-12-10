@@ -139,7 +139,7 @@
         @endphp
 
         <!-- Page Header -->
-        <div class="page-header">
+        <div class="page-header" data-tour-target="moa" data-tour-saved="{{ $companies->contains(fn ($company) => !empty($company->file)) ? '1' : '0' }}">
             <div>
                 <h1>Notarized <span>MOA</span></h1>
                 <div class="breadcrumb">
@@ -948,5 +948,6 @@
     @include('partials.moa-renewal-history')
     @include('partials.upload-validation')
     <script src="{{ vasset('js/student/companies.js') }}?v={{ time() }}" defer></script>
+@include('students.setup-tour')
 </body>
 </html>
