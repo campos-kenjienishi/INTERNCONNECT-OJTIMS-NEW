@@ -42,11 +42,6 @@
 
     $(document).ready(function() {
         if ($.fn.select2) {
-            $('select[name="adviser_name"]').select2({
-                placeholder: 'Search or Select Professor...',
-                allowClear: true,
-                width: '100%'
-            });
             $('select[name="course"]').select2({
                 placeholder: 'Select Program...',
                 width: '100%'
@@ -86,8 +81,6 @@
                     var selectName = $(e.target).attr('name') || '';
                     if (selectName.indexOf('course') !== -1) {
                         searchField.setAttribute('placeholder', 'Search program name...');
-                    } else if (selectName.indexOf('adviser') !== -1) {
-                        searchField.setAttribute('placeholder', 'Search professor name...');
                     } else {
                         searchField.setAttribute('placeholder', 'Type to search...');
                     }

@@ -203,6 +203,10 @@
     line-height: 1.7;
 }
 
+#studentSetupGuide .setup-guide-hint {
+    white-space: pre-line;
+}
+
 #studentSetupGuide .setup-guide-confirm {
     display: flex;
     align-items: flex-start;

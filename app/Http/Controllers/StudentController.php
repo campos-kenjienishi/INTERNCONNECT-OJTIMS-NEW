@@ -404,10 +404,11 @@ public function updateProfessor(Request $request)
     $user = $sessionCheck;
 
     $request->validate([
-        'adviser_name' => ['required', 'string', 'max:255', 'not_in:Not Yet Listed'],
+        'adviser_name' => ['required', 'string', 'max:255', 'not_in:Not Yet Listed', 'exists:professors,full_name'],
     ], [
         'adviser_name.required' => 'Please select a professor.',
         'adviser_name.not_in' => 'Please select a valid professor.',
+        'adviser_name.exists' => 'Please select a professor from the current list.',
     ]);
 
     $student = Student::where('user_id', $user->id)->first();
