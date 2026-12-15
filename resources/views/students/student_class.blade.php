@@ -261,25 +261,28 @@
                         <div class="empty-icon-wrap" style="background:#fff3ed; color:#e65100;">
                             <i class="fa fa-user-clock"></i>
                         </div>
-                        <h3 style="font-size:18px; font-weight:700; color:#1a1a1a; margin-top:12px;">Choose a Professor First</h3>
+                        <h3 style="font-size:18px; font-weight:700; color:#1a1a1a; margin-top:12px;">Choose your OJT professor</h3>
                         <p style="color:#666; max-width:500px; margin:8px auto 20px; line-height:1.5;">
-                            You selected <strong>Not Yet Listed</strong> (or haven't assigned a professor yet). You cannot access or join a class without an assigned professor.
+                            Your account is ready. Once your OJT professor is confirmed, select them here to find your class. If next semester's assignments have not been announced, you can return to this page later.
                         </p>
                         <form action="{{ route('student.updateProfessor') }}" method="POST" style="max-width:480px; margin:0 auto; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; align-items:center;">
                             @csrf
                             @method('PUT')
                             <div style="flex:1; min-width:240px; text-align:left;">
-                                <select name="adviser_name" class="form-select" required>
+                                <select name="adviser_name" class="form-select" required @disabled($professors->isEmpty())>
                                     <option value="">Select your Professor</option>
                                     @foreach($professors as $prof)
                                         <option value="{{ $prof->full_name }}">{{ $prof->full_name }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <button type="submit" class="btn btn-danger" style="background:var(--red); border:none; padding:10px 24px; border-radius:10px; font-weight:600; height:44px;">
+                            <button type="submit" class="btn btn-danger" @disabled($professors->isEmpty()) style="background:var(--red); border:none; padding:10px 24px; border-radius:10px; font-weight:600; height:44px;">
                                 <i class="fa fa-save"></i> Save Professor
                             </button>
                         </form>
+                        @if($professors->isEmpty())
+                            <p class="empty-hint">No professors are listed yet. Please check again after your coordinator updates the list.</p>
+                        @endif
                     </div>
                 @elseif ($class->isEmpty())
                     <div class="empty-state">

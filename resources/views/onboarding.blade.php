@@ -177,16 +177,9 @@
                                 </div>
                             </div>
                             <div class="field-group span-3">
-                                <label class="form-label">Professor <span style="color:#fca5a5;">*</span></label>
-                                <div class="input-wrap has-select">
-                                    <i class="fa fa-chalkboard-teacher i-icon"></i>
-                                    <select name="adviser_name" class="form-control" required>
-                                        <option value="">Select Professor</option>
-                                        <option value="Not Yet Listed">Not Yet Listed</option>
-                                        @foreach($professors as $prof)
-                                            <option value="{{ $prof->full_name }}">{{ $prof->full_name }}</option>
-                                        @endforeach
-                                    </select>
+                                <div class="alert alert-info-custom d-flex align-items-start mb-0" role="note">
+                                    <i class="fa fa-info-circle me-2 alert-icon" aria-hidden="true"></i>
+                                    <div><strong class="alert-title">Choose your professor later.</strong> You can register now, even before next semester starts. Once your OJT professor is confirmed, select them on the <strong>Class</strong> page.</div>
                                 </div>
                             </div>
                         </div>

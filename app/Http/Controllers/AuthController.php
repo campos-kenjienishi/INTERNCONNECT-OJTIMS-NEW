@@ -362,11 +362,9 @@ class AuthController extends Controller
 
         $guisisData = $eligibility['profile'];
 
-        $professors = Professor::all();
         $courses = Courses::all();
-        $schedules = Schedule::with('subject')->get();
 
-        return view('onboarding', compact('idp', 'guisisData', 'professors', 'courses', 'schedules'));
+        return view('onboarding', compact('idp', 'guisisData', 'courses'));
     }
 
     public function storeOnboarding(Request $request, string $email, GuidanceApiService $guidanceApi)
@@ -393,7 +391,6 @@ class AuthController extends Controller
         $request->validate([
             'studentNum' => ['required', 'regex:' . $this->studentNumberValidationPattern()],
             'course' => ['required', 'string', 'max:255'],
-            'adviser_name' => ['required', 'string', 'max:255'],
             'academic_year_start' => ['required', 'integer'],
             'academic_year_end' => ['required', 'integer', 'gt:academic_year_start'],
             'year_and_section' => ['required', 'regex:' . $this->yearAndSectionValidationPattern()],
@@ -425,7 +422,7 @@ class AuthController extends Controller
         $studentE->year_and_section = $request->year_and_section;
         $studentE->school_year_start = $request->academic_year_start;
         $studentE->school_year_end = $request->academic_year_end;
-        $studentE->adviser_name = $request->adviser_name;
+        $studentE->adviser_name = null;
         $studentE->user_id = $user->id;
 
         // Auto-fetch additional demographic details from GuiSIS
@@ -475,8 +472,6 @@ class AuthController extends Controller
 
         $student->save();
         $studentE->save();
-
-        $this->autoAssignStudentToMatchingClass($user, $studentE);
 
         Session::forget('idp_onboarding_data');
 

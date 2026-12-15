@@ -90,11 +90,14 @@ class OnboardingIirTest extends TestCase
 
     public function test_existing_profile_allows_the_onboarding_form(): void
     {
+        Schema::drop('professors');
+        Schema::drop('schedules');
         $this->fakeProfile($this->profile());
 
         $this->withSession(['idp_onboarding_data' => $this->identity])->get('/onboarding')
             ->assertOk()->assertSee('onboardForm')
-            ->assertSee('2023-00098-TG-0')->assertSee('readonly', false)->assertDontSee('Manual Registration');
+            ->assertSee('2023-00098-TG-0')->assertSee('readonly', false)->assertDontSee('Manual Registration')
+            ->assertDontSee('name="adviser_name"', false)->assertSee('Choose your professor later.');
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/integrations/students/idp/student-uuid')
             && $request->hasHeader('Authorization', 'Bearer synthetic-token'));
     }
@@ -203,7 +206,7 @@ class OnboardingIirTest extends TestCase
 
         $this->withSession(['idp_onboarding_data' => $this->identity])
             ->post('/onboarding/student@example.test', ['studentNum' => '2023-00098-TG-0'])
-            ->assertSessionHasErrors(['course', 'adviser_name', 'academic_year_start']);
+            ->assertSessionHasErrors(['course', 'academic_year_start'])->assertSessionDoesntHaveErrors('adviser_name');
     }
 
     public function test_sign_out_discards_the_onboarding_session(): void
@@ -228,13 +231,24 @@ class OnboardingIirTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_verified_student_can_complete_registration_once(): void
+    public static function deferredProfessorInputs(): array
+    {
+        return [
+            'no professor submitted' => [[]],
+            'old professor submitted' => [['adviser_name' => 'Previous Semester Professor']],
+            'modified form value ignored' => [['adviser_name' => ['Unexpected', 'Value']]],
+        ];
+    }
+
+    #[DataProvider('deferredProfessorInputs')]
+    public function test_verified_student_can_complete_registration_once(array $professorInput): void
     {
         Schema::create('students', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('class_id')->nullable();
             foreach (['studentNum', 'course', 'year_and_section', 'school_year_start', 'school_year_end', 'adviser_name'] as $column) {
-                $table->string($column);
+                $table->string($column)->nullable();
             }
             $table->timestamps();
         });
@@ -252,19 +266,20 @@ class OnboardingIirTest extends TestCase
             }
             $table->timestamps();
         });
+        Schema::drop('professors');
+        Schema::drop('schedules');
         $this->fakeProfile($this->profile());
 
-        $this->withSession(['idp_onboarding_data' => $this->identity])->post('/onboarding/student@example.test', [
+        $this->withSession(['idp_onboarding_data' => $this->identity])->post('/onboarding/student@example.test', array_merge([
             'studentNum' => '2023-00098-TG-0',
             'course' => 'Bachelor of Science in Information Technology',
-            'adviser_name' => 'Not Yet Listed',
             'academic_year_start' => 2026,
             'academic_year_end' => 2027,
             'year_and_section' => '3-1',
-        ])->assertRedirect(route('student_home'))->assertSessionMissing('idp_onboarding_data')->assertSessionHas('loginId');
+        ], $professorInput))->assertRedirect(route('student_home'))->assertSessionMissing('idp_onboarding_data')->assertSessionHas('loginId');
 
         $this->assertDatabaseHas('users', ['email' => 'student@example.test', 'idp_user_id' => 'student-uuid', 'role' => '0']);
-        $this->assertDatabaseHas('students', ['studentNum' => '2023-00098-TG-0']);
+        $this->assertDatabaseHas('students', ['studentNum' => '2023-00098-TG-0', 'adviser_name' => null, 'class_id' => null]);
         $this->assertDatabaseCount('o_j_t_information', 1);
         $this->post('/onboarding/student@example.test')->assertRedirect('/');
         $this->assertDatabaseCount('users', 1);

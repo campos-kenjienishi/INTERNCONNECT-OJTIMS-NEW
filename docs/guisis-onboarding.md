@@ -14,6 +14,8 @@ Per the requested GuiSIS flow, the IIR is represented by the student's profile. 
 4. The student returns to InternConnect and selects **Check Again**.
 5. Once the profile exists, onboarding continues with prefilled details and a verified, read-only student number.
 
+Professor selection is not part of onboarding. Registration does not require a populated professor or schedule list, and new student profiles start with no adviser or class assignment. Any professor value submitted in an old or modified onboarding form is ignored. Students choose their confirmed OJT professor later through **Class → Save Professor**, then review/join the appropriate class using the existing class workflow. They can keep their account while waiting for next semester's assignments. Existing students' assignments are unchanged; no migration is required.
+
 `GUISIS_WEBSITE_URL` defaults to `https://www.guisis.dllbsit2027.com/`. Override it if the official website changes, then refresh Laravel's cached configuration using the deployment procedure.
 
 ## Blocking states
