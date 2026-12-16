@@ -899,6 +899,11 @@
             gap: 12px;
             margin: 20px 0;
         }
+        .onboarding-required-note {
+            color: #efd8c8;
+            font-size: 12px;
+            margin-bottom: 16px;
+        }
         .onboarding-review-grid > div {
             padding: 14px 16px;
             border: 1px solid rgba(255, 255, 255, 0.18);

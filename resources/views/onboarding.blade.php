@@ -49,6 +49,7 @@
             </div>
             <form method="POST" action="{{ route('onboarding.store', ['email' => $idp['email'] ?? '']) }}" id="onboardForm" novalidate>
                 @csrf
+                <p class="onboarding-required-note"><span class="required-star" aria-hidden="true">*</span> Required fields. Personal details are provided by IdP; middle name is optional.</p>
                 @if($errors->any())
                     <div class="alert alert-info-custom" role="alert">
                         <strong>Please check your information.</strong>
@@ -80,7 +81,7 @@
                                 </div>
                             </div>
                             <div class="field-group span-3">
-                                <label class="form-label">Middle Name <span class="required-star">*</span></label>
+                                <label class="form-label">Middle Name <small>(Optional)</small></label>
                                 <div class="input-wrap">
                                     <i class="fa fa-user i-icon"></i>
                                     <input type="text" id="onboarding-middle-name" class="form-control" value="{{ $idp['middle_name'] ?? '' }}" disabled>
@@ -126,14 +127,14 @@
                         @endphp
                         <div class="fields-grid">
                             <div class="field-group span-3">
-                                <label class="form-label">Student Number <span style="color:#fca5a5;">*</span></label>
+                                <label class="form-label">Student Number <span class="required-star">*</span></label>
                                 <div class="input-wrap">
                                     <i class="fa fa-id-card i-icon"></i>
                                     <input type="text" name="studentNum" class="form-control" required readonly value="{{ $fetchedStudentNum }}">
                                 </div>
                             </div>
                             <div class="field-group span-3">
-                                <label class="form-label">Semester <span style="color:#fca5a5;">*</span></label>
+                                <label class="form-label">Semester <span class="required-star">*</span></label>
                                 <div class="input-wrap has-select">
                                     <i class="fa fa-calendar i-icon"></i>
                                     <select name="semester" class="form-control" required>
@@ -145,7 +146,7 @@
                                 </div>
                             </div>
                             <div class="field-group span-3">
-                                <label class="form-label">Academic Year <span style="color:#fca5a5;">*</span> <small style="color: #fca5a5; font-size: 11px;">(Auto-consecutive)</small></label>
+                                <label class="form-label">Academic Year <span class="required-star">*</span> <small style="color: #fca5a5; font-size: 11px;">(Auto-consecutive)</small></label>
                                 <div class="year-row d-flex gap-2 align-items-center">
                                     <div class="input-wrap has-select flex-grow-1">
                                         <i class="fa fa-calendar-alt i-icon"></i>
@@ -171,14 +172,14 @@
                                 </div>
                             </div>
                             <div class="field-group span-3">
-                                <label class="form-label">Year and Section <span style="color:#fca5a5;">*</span></label>
+                                <label class="form-label">Year and Section <span class="required-star">*</span></label>
                                 <div class="input-wrap">
                                     <i class="fa fa-users i-icon"></i>
                                     <input type="text" name="year_and_section" class="form-control" required placeholder="e.g. 4-1" value="{{ old('year_and_section', $fetchedYearSection) }}">
                                 </div>
                             </div>
                             <div class="field-group span-3">
-                                <label class="form-label">Program <span style="color:#fca5a5;">*</span></label>
+                                <label class="form-label">Program <span class="required-star">*</span></label>
                                 <div class="input-wrap has-select">
                                     <i class="fa fa-university i-icon"></i>
                                     <select name="course" class="form-control" required>
@@ -245,8 +246,8 @@
                                 <div><dt>Professor / Class</dt><dd>Choose later on the Class page once your professor is confirmed.</dd></div>
                             </dl>
                             <label class="onboarding-confirmation" for="confirm-information">
-                                <input type="checkbox" id="confirm-information" required>
-                                <span>I have checked both pages, especially my program and major, and confirm that my information is correct.</span>
+                                <input type="checkbox" id="confirm-information" name="information_confirmed" value="1" required>
+                                <span>I have checked both pages, especially my program and major, and confirm that my information is correct. <span class="required-star" aria-hidden="true">*</span></span>
                             </label>
                             <div class="nav-btn-row">
                                 <button type="button" class="btn-back-step" onclick="showReviewPage(1)">

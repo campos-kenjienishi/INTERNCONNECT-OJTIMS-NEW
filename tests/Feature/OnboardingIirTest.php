@@ -242,7 +242,43 @@ class OnboardingIirTest extends TestCase
 
         $this->withSession(['idp_onboarding_data' => $this->identity])
             ->post('/onboarding/student@example.test', ['studentNum' => '2023-00098-TG-0'])
-            ->assertSessionHasErrors(['course', 'academic_year_start'])->assertSessionDoesntHaveErrors('adviser_name');
+            ->assertSessionHasErrors(['course', 'semester', 'academic_year_start', 'academic_year_end', 'year_and_section', 'information_confirmed'])
+            ->assertSessionDoesntHaveErrors('adviser_name');
+    }
+
+    public static function requiredOnboardingFields(): array
+    {
+        return [
+            'program missing' => ['course', ''],
+            'semester missing' => ['semester', ''],
+            'semester invalid' => ['semester', 'Unknown'],
+            'start year missing' => ['academic_year_start', ''],
+            'end year missing' => ['academic_year_end', ''],
+            'year and section missing' => ['year_and_section', ''],
+            'confirmation missing' => ['information_confirmed', null],
+            'confirmation declined' => ['information_confirmed', '0'],
+        ];
+    }
+
+    #[DataProvider('requiredOnboardingFields')]
+    public function test_required_academic_fields_and_confirmation_cannot_be_bypassed(string $field, ?string $value): void
+    {
+        $this->fakeProfile($this->profile());
+        $input = [
+            'studentNum' => '2023-00098-TG-0',
+            'course' => 'Bachelor of Science in Information Technology',
+            'semester' => '2nd Sem',
+            'academic_year_start' => 2026,
+            'academic_year_end' => 2027,
+            'year_and_section' => '3-1',
+            'information_confirmed' => '1',
+        ];
+        $input[$field] = $value;
+
+        $this->withSession(['idp_onboarding_data' => $this->identity])
+            ->post('/onboarding/student@example.test', $input)->assertSessionHasErrors($field);
+
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_sign_out_discards_the_onboarding_session(): void
@@ -309,6 +345,8 @@ class OnboardingIirTest extends TestCase
         $this->withSession(['idp_onboarding_data' => $this->identity])->post('/onboarding/student@example.test', array_merge([
             'studentNum' => '2023-00098-TG-0',
             'course' => 'Bachelor of Science in Information Technology',
+            'semester' => '2nd Sem',
+            'information_confirmed' => '1',
             'academic_year_start' => 2026,
             'academic_year_end' => 2027,
             'year_and_section' => '3-1',

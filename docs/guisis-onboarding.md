@@ -38,11 +38,13 @@ Existing synchronization source rules are preserved: a populated program/course 
 
 ## Onboarding validation
 
-Onboarding has three steps: personal information, academic information, and **Review & Confirm**. The review shows every onboarding field and highlights the full program/major. Students can return to edit academic details without losing their choices; returning to review refreshes the summary and clears confirmation. They must check the accuracy checkbox before the browser submits registration. Enter on earlier steps opens review rather than creating the account. This is a client-side review safeguard, not a replacement for the existing server-side identity and field validation.
+Onboarding has three steps: personal information, academic information, and **Review & Confirm**. The review shows every onboarding field and highlights the full program/major. Students can return to edit academic details without losing their choices; returning to review refreshes the summary and clears confirmation. They must check the accuracy checkbox before the browser submits registration, and the server also requires accepted confirmation. Enter on earlier steps opens review rather than creating the account. Review navigation is a client-side safeguard, not a replacement for server-side identity and field validation.
 
 The program selector starts with an empty placeholder unless GuiSIS matches an official program or a previous submission supplied a selection. It no longer silently selects the first program when the GuiSIS value is missing or unmatched. Personal information remains read-only, and professor/class selection remains deferred.
 
 The review is split into two shorter pages: personal details and student number first, then academic details and final confirmation. Only the second review page has the registration button. Enter on the first review page advances to the second without submitting. Switching review pages clears the accuracy checkbox.
+
+All student-entered academic fields have a required asterisk. The server requires student number, program, an allowed semester, academic-year start/end, year and section, and accepted review confirmation before account creation. Middle name is explicitly optional for students without one; IdP personal details remain read-only, and professor/class selection is still deferred.
 
 `php artisan test tests/Feature/OnboardingIirTest.php`
 

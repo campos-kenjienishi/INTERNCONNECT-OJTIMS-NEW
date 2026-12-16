@@ -391,9 +391,11 @@ class AuthController extends Controller
         $request->validate([
             'studentNum' => ['required', 'regex:' . $this->studentNumberValidationPattern()],
             'course' => ['required', 'string', 'max:255'],
+            'semester' => ['required', 'in:1st Sem,2nd Sem,Summer'],
             'academic_year_start' => ['required', 'integer'],
             'academic_year_end' => ['required', 'integer', 'gt:academic_year_start'],
             'year_and_section' => ['required', 'regex:' . $this->yearAndSectionValidationPattern()],
+            'information_confirmed' => ['required', 'accepted'],
         ]);
 
         $firstName = $idp['first_name'] ?? $request->input('first_name', '');
