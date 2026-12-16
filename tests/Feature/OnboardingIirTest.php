@@ -97,9 +97,45 @@ class OnboardingIirTest extends TestCase
         $this->withSession(['idp_onboarding_data' => $this->identity])->get('/onboarding')
             ->assertOk()->assertSee('onboardForm')
             ->assertSee('2023-00098-TG-0')->assertSee('readonly', false)->assertDontSee('Manual Registration')
-            ->assertDontSee('name="adviser_name"', false)->assertSee('Choose your professor later.');
+            ->assertDontSee('name="adviser_name"', false)->assertSee('Choose your professor later.')
+            ->assertSee('Review & Confirm', false)->assertSee('id="confirm-information"', false)
+            ->assertSee('Select Program')->assertSee('Edit Academic Information');
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/integrations/students/idp/student-uuid')
             && $request->hasHeader('Authorization', 'Bearer synthetic-token'));
+    }
+
+    public function test_unmatched_guisis_program_does_not_default_to_the_first_course(): void
+    {
+        Schema::table('courses', function (Blueprint $table) {
+            $table->string('course');
+        });
+        DB::table('courses')->insert(['course' => 'Bachelor of Science in Information Technology']);
+        $this->fakeProfile($this->profile() + ['program' => 'Unmatched program']);
+
+        $response = $this->withSession(['idp_onboarding_data' => $this->identity])->get('/onboarding')->assertOk();
+
+        $this->assertMatchesRegularExpression('/<option value="" disabled selected>Select Program<\/option>/', $response->getContent());
+        $this->assertDoesNotMatchRegularExpression('/<option value="Bachelor of Science in Information Technology" selected>/', $response->getContent());
+    }
+
+    public function test_validation_retry_retains_the_selected_program_instead_of_guisis_default(): void
+    {
+        Schema::table('courses', function (Blueprint $table) {
+            $table->string('course');
+        });
+        DB::table('courses')->insert([
+            ['course' => 'Bachelor of Science in Information Technology'],
+            ['course' => 'Bachelor of Secondary Education major in English'],
+        ]);
+        $this->fakeProfile($this->profile() + ['program' => 'Bachelor of Science in Information Technology']);
+
+        $response = $this->withSession([
+            'idp_onboarding_data' => $this->identity,
+            '_old_input' => ['course' => 'Bachelor of Secondary Education major in English'],
+        ])->get('/onboarding')->assertOk();
+
+        $this->assertMatchesRegularExpression('/<option value="Bachelor of Secondary Education major in English" selected>/', $response->getContent());
+        $this->assertDoesNotMatchRegularExpression('/<option value="Bachelor of Science in Information Technology" selected>/', $response->getContent());
     }
 
     public static function failures(): array

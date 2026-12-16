@@ -892,3 +892,75 @@
                 font-size: 13px !important;
             }
         }
+
+        .onboarding-review-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin: 20px 0;
+        }
+        .onboarding-review-grid > div {
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.15);
+            overflow-wrap: anywhere;
+        }
+        .onboarding-review-grid dt {
+            font-size: 12px;
+            color: #efd8c8;
+            margin-bottom: 6px;
+        }
+        .onboarding-review-grid dd {
+            margin: 0;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .onboarding-review-grid .review-wide,
+        .onboarding-review-grid .review-program {
+            grid-column: 1 / -1;
+        }
+        .onboarding-review-grid .review-program {
+            border-color: #e2a94c;
+            background: rgba(226, 169, 76, 0.12);
+        }
+        .onboarding-confirmation {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid rgba(226, 169, 76, 0.5);
+            border-radius: 12px;
+            color: #fff8e7;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .onboarding-confirmation input {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            margin-top: 2px;
+            accent-color: #e2a94c;
+        }
+        #complete-registration:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+        .review-page[hidden] {
+            display: none !important;
+        }
+        .review-edit-link {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #fbbf24;
+            text-decoration: underline;
+            font: inherit;
+            font-weight: 600;
+        }
+        @media (max-width: 768px) {
+            .onboarding-review-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }

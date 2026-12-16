@@ -39,13 +39,22 @@
                 <div class="step-dot active" id="dot1">1</div>
                 <div class="step-line" id="line1"></div>
                 <div class="step-dot" id="dot2">2</div>
+                <div class="step-line" id="line2"></div>
+                <div class="step-dot" id="dot3">3</div>
             </div>
             <div class="step-label-row">
                 <span class="step-label active" id="label1">Personal Information</span>
                 <span class="step-label" id="label2">Academic Information</span>
+                <span class="step-label" id="label3">Review & Confirm</span>
             </div>
-            <form method="POST" action="{{ route('onboarding.store', ['email' => $idp['email'] ?? '']) }}" id="onboardForm">
+            <form method="POST" action="{{ route('onboarding.store', ['email' => $idp['email'] ?? '']) }}" id="onboardForm" novalidate>
                 @csrf
+                @if($errors->any())
+                    <div class="alert alert-info-custom" role="alert">
+                        <strong>Please check your information.</strong>
+                        <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                    </div>
+                @endif
 
                 <div class="form-steps-wrapper">
                     <!-- STEP 1: Personal Info -->
@@ -60,35 +69,35 @@
                         @endif
                         <div class="reg-header mb-3">
                             <h2>Personal Information</h2>
-                            <p>Step 1 of 2 — Review your details</p>
+                            <p>Step 1 of 3 — Review your details</p>
                         </div>
                         <div class="fields-grid">
                             <div class="field-group span-3">
                                 <label class="form-label">First Name <span class="required-star">*</span></label>
                                 <div class="input-wrap">
                                     <i class="fa fa-user i-icon"></i>
-                                    <input type="text" class="form-control" value="{{ $idp['first_name'] ?? '' }}" disabled>
+                                    <input type="text" id="onboarding-first-name" class="form-control" value="{{ $idp['first_name'] ?? '' }}" disabled>
                                 </div>
                             </div>
                             <div class="field-group span-3">
                                 <label class="form-label">Middle Name <span class="required-star">*</span></label>
                                 <div class="input-wrap">
                                     <i class="fa fa-user i-icon"></i>
-                                    <input type="text" class="form-control" value="{{ $idp['middle_name'] ?? '' }}" disabled>
+                                    <input type="text" id="onboarding-middle-name" class="form-control" value="{{ $idp['middle_name'] ?? '' }}" disabled>
                                 </div>
                             </div>
                             <div class="field-group span-3">
                                 <label class="form-label">Last Name <span class="required-star">*</span></label>
                                 <div class="input-wrap">
                                     <i class="fa fa-user i-icon"></i>
-                                    <input type="text" class="form-control" value="{{ $idp['last_name'] ?? '' }}" disabled>
+                                    <input type="text" id="onboarding-last-name" class="form-control" value="{{ $idp['last_name'] ?? '' }}" disabled>
                                 </div>
                             </div>
                             <div class="field-group span-3">
                                 <label class="form-label">E-mail Address <span class="required-star">*</span></label>
                                 <div class="input-wrap">
                                     <i class="fa fa-envelope i-icon"></i>
-                                    <input type="email" class="form-control" value="{{ $idp['email'] ?? '' }}" disabled>
+                                    <input type="email" id="onboarding-email" class="form-control" value="{{ $idp['email'] ?? '' }}" disabled>
                                 </div>
                             </div>
                         </div>
@@ -102,7 +111,7 @@
                     <div class="form-step" id="step2">
                         <div class="reg-header mb-3">
                             <h2>Academic Information</h2>
-                            <p>Step 2 of 2 — Fill in your academic details</p>
+                            <p>Step 2 of 3 — Fill in your academic details</p>
                         </div>
                         @php
                             $fetchedStudentNum = $guisisData['studentNumber'] ?? $guisisData['student_number'] ?? $guisisData['studentNum'] ?? '';
@@ -111,6 +120,9 @@
                                 : ($guisisData['year_and_section'] ?? $guisisData['year_section'] ?? '');
                             $fetchedCourse = (is_array($guisisData['program'] ?? null) ? ($guisisData['program']['name'] ?? $guisisData['program']['program'] ?? '') : ($guisisData['program'] ?? ''))
                                 ?: (is_array($guisisData['course'] ?? null) ? ($guisisData['course']['course'] ?? $guisisData['course']['name'] ?? '') : ($guisisData['course'] ?? ''));
+                            $selectedCourse = old('course', $fetchedCourse);
+                            $selectedCourse = is_string($selectedCourse) ? $selectedCourse : '';
+                            $hasSelectedCourse = $courses->contains(fn ($course) => strcasecmp($selectedCourse, $course->course) === 0);
                         @endphp
                         <div class="fields-grid">
                             <div class="field-group span-3">
@@ -170,8 +182,9 @@
                                 <div class="input-wrap has-select">
                                     <i class="fa fa-university i-icon"></i>
                                     <select name="course" class="form-control" required>
+                                        <option value="" disabled {{ $hasSelectedCourse ? '' : 'selected' }}>Select Program</option>
                                         @foreach($courses as $c)
-                                            <option value="{{ $c->course }}" {{ (strtolower($fetchedCourse) === strtolower($c->course)) ? 'selected' : '' }}>{{ $c->course }}</option>
+                                            <option value="{{ $c->course }}" {{ (strcasecmp($selectedCourse, $c->course) === 0) ? 'selected' : '' }}>{{ $c->course }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -187,9 +200,62 @@
                             <button type="button" class="btn-back-step" onclick="goToStep1()">
                                 <i class="fa fa-arrow-left"></i> Back
                             </button>
-                            <button type="submit" class="btn-proceed">
-                                <i class="fa fa-user-plus"></i> Complete Registration
+                            <button type="button" class="btn-proceed" onclick="goToReview()">
+                                Review Information <i class="fa fa-arrow-right"></i>
                             </button>
+                        </div>
+                    </div>
+                    <div class="form-step" id="step3" aria-labelledby="review-title">
+                        <div class="reg-header mb-3">
+                            <h2 id="review-title" tabindex="-1">Review & Confirm</h2>
+                            <p id="review-progress" aria-live="polite">Review page 1 of 2 — Personal information</p>
+                        </div>
+                        <div id="review-personal" class="review-page">
+                            <div class="alert alert-info-custom" role="note">
+                                <i class="fa fa-id-card me-2" aria-hidden="true"></i>
+                                Check your personal details first. These are read-only. For corrections, contact your IdP or GuiSIS administrator before continuing.
+                            </div>
+                            <dl class="onboarding-review-grid">
+                                <div><dt>First Name</dt><dd data-review="first-name"></dd></div>
+                                <div><dt>Middle Name</dt><dd data-review="middle-name"></dd></div>
+                                <div><dt>Last Name</dt><dd data-review="last-name"></dd></div>
+                                <div><dt>Email Address</dt><dd data-review="email"></dd></div>
+                                <div class="review-wide"><dt>Student Number</dt><dd data-review="studentNum"></dd></div>
+                            </dl>
+                            <div class="nav-btn-row">
+                                <button type="button" class="btn-back-step" onclick="goToStep2()">
+                                    <i class="fa fa-arrow-left" aria-hidden="true"></i> Back to Details
+                                </button>
+                                <button type="button" class="btn-proceed" onclick="showReviewPage(2)">
+                                    Review Academic Information <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="review-academic" class="review-page" hidden>
+                            <div class="alert alert-info-custom" role="note">
+                                <i class="fa fa-info-circle me-2" aria-hidden="true"></i>
+                                Check your <strong>program/major</strong> carefully. Your profile will be read-only after registration.
+                                <button type="button" class="review-edit-link" onclick="goToStep2()">Edit Academic Information</button>
+                            </div>
+                            <dl class="onboarding-review-grid">
+                                <div class="review-program"><dt>Program / Major</dt><dd data-review="course"></dd></div>
+                                <div><dt>Semester</dt><dd data-review="semester"></dd></div>
+                                <div><dt>Academic Year</dt><dd data-review="academic-year"></dd></div>
+                                <div><dt>Year and Section</dt><dd data-review="year_and_section"></dd></div>
+                                <div><dt>Professor / Class</dt><dd>Choose later on the Class page once your professor is confirmed.</dd></div>
+                            </dl>
+                            <label class="onboarding-confirmation" for="confirm-information">
+                                <input type="checkbox" id="confirm-information" required>
+                                <span>I have checked both pages, especially my program and major, and confirm that my information is correct.</span>
+                            </label>
+                            <div class="nav-btn-row">
+                                <button type="button" class="btn-back-step" onclick="showReviewPage(1)">
+                                    <i class="fa fa-arrow-left" aria-hidden="true"></i> Personal Information
+                                </button>
+                                <button type="submit" class="btn-proceed" id="complete-registration">
+                                    <i class="fa fa-user-plus" aria-hidden="true"></i> Complete Registration
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

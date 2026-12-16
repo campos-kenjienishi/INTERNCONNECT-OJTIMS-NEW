@@ -1,46 +1,109 @@
 /* Onboarding Scripts */
 
-    function goToStep2() {
-        // No required fields in step 1 for onboarding (all disabled)
-        // Switch steps
-        const step2 = document.getElementById('step2');
-        step2.classList.remove('going-back');
-        document.getElementById('step1').classList.remove('active');
-        step2.classList.add('active');
-        // Update indicators
-        const dot1 = document.getElementById('dot1');
-        dot1.classList.remove('active');
-        dot1.classList.add('done');
-        dot1.innerHTML = '<i class="fa fa-check" style="font-size:12px;"></i>';
-        document.getElementById('dot2').classList.add('active');
-        document.getElementById('line1').classList.add('done');
-        document.getElementById('label1').classList.remove('active');
-        document.body.scrollLeft = 0;
-        document.documentElement.scrollLeft = 0;
-        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-        if ($.fn.select2) {
-            $('select').trigger('change.select2');
+    function showOnboardingStep(stepNumber) {
+        for (let currentStep = 1; currentStep <= 3; currentStep++) {
+            const active = currentStep === stepNumber;
+            const done = currentStep < stepNumber;
+            document.getElementById('step' + currentStep).classList.toggle('active', active);
+            const dot = document.getElementById('dot' + currentStep);
+            dot.classList.toggle('active', active);
+            dot.classList.toggle('done', done);
+            dot.innerHTML = done ? '<i class="fa fa-check" aria-hidden="true"></i>' : String(currentStep);
+            const label = document.getElementById('label' + currentStep);
+            label.classList.toggle('active', active);
+            label.classList.toggle('done', done);
+            if (currentStep < 3) {
+                document.getElementById('line' + currentStep).classList.toggle('done', done);
+            }
         }
-    }
-    function goToStep1() {
-        const step2 = document.getElementById('step2');
-        step2.classList.remove('active');
-        document.getElementById('step1').classList.add('active');
-        const dot1 = document.getElementById('dot1');
-        dot1.classList.add('active');
-        dot1.classList.remove('done');
-        dot1.innerHTML = '1';
-        document.getElementById('dot2').classList.remove('active');
-        document.getElementById('line1').classList.remove('done');
-        document.getElementById('label1').classList.add('active');
-        document.getElementById('label1').classList.remove('done');
-        document.getElementById('label2').classList.remove('active');
         document.body.scrollLeft = 0;
         document.documentElement.scrollLeft = 0;
         window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
     }
 
+    function goToStep2() {
+        document.getElementById('confirm-information').checked = false;
+        showOnboardingStep(2);
+        if ($.fn.select2) $('select').trigger('change.select2');
+    }
+
+    function goToStep1() {
+        document.getElementById('confirm-information').checked = false;
+        showOnboardingStep(1);
+    }
+
+    function validateAcademicInformation() {
+        const fields = document.querySelectorAll('#step2 [required]');
+        for (const field of fields) {
+            if (field.checkValidity()) continue;
+            showOnboardingStep(2);
+            if (field.tagName === 'SELECT' && $.fn.select2) {
+                $(field).select2('open');
+            } else {
+                field.reportValidity();
+            }
+            return false;
+        }
+        return true;
+    }
+
+    function goToReview() {
+        if (!validateAcademicInformation()) return;
+        const form = document.getElementById('onboardForm');
+        const values = {};
+        for (const name of ['first-name', 'middle-name', 'last-name', 'email']) {
+            values[name] = document.getElementById('onboarding-' + name).value;
+        }
+        for (const name of ['studentNum', 'course', 'semester', 'year_and_section']) {
+            values[name] = form.elements.namedItem(name).value;
+        }
+        values['academic-year'] = form.elements.namedItem('academic_year_start').value + ' – ' + form.elements.namedItem('academic_year_end').value;
+        document.querySelectorAll('[data-review]').forEach(element => {
+            element.textContent = values[element.dataset.review] || 'Not provided';
+        });
+        document.getElementById('confirm-information').checked = false;
+        showOnboardingStep(3);
+        showReviewPage(1);
+    }
+
+    function showReviewPage(pageNumber) {
+        const personalPage = pageNumber === 1;
+        document.getElementById('review-personal').hidden = !personalPage;
+        document.getElementById('review-academic').hidden = personalPage;
+        document.getElementById('review-progress').textContent = personalPage
+            ? 'Review page 1 of 2 — Personal information'
+            : 'Review page 2 of 2 — Academic information';
+        document.getElementById('confirm-information').checked = false;
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+        document.getElementById('review-title').focus({ preventScroll: true });
+    }
+
     $(document).ready(function() {
+        const form = document.getElementById('onboardForm');
+        form.addEventListener('submit', function(event) {
+            if (!document.getElementById('step3').classList.contains('active')) {
+                event.preventDefault();
+                goToReview();
+                return;
+            }
+            if (document.getElementById('review-academic').hidden) {
+                event.preventDefault();
+                showReviewPage(2);
+                return;
+            }
+            if (!validateAcademicInformation() || !document.getElementById('confirm-information').reportValidity()) {
+                event.preventDefault();
+                return;
+            }
+            document.getElementById('complete-registration').disabled = true;
+        });
+        $('#academic_year_start').on('change', function() {
+            const startYear = Number(this.value);
+            const endYear = startYear ? String(startYear + 1) : '';
+            $('#academic_year_end').val(endYear);
+            $('#academic_year_end_display').val(endYear);
+            if ($.fn.select2) $('#academic_year_end_display').trigger('change.select2');
+        });
         if ($.fn.select2) {
             $('select[name="course"]').select2({
                 placeholder: 'Select Program...',
@@ -63,15 +126,6 @@
                 minimumResultsForSearch: Infinity,
                 width: '100%',
                 disabled: true
-            });
-
-            $('#academic_year_start').on('change', function() {
-                var startVal = parseInt($(this).val());
-                if (!isNaN(startVal)) {
-                    var nextYear = startVal + 1;
-                    $('#academic_year_end').val(nextYear);
-                    $('#academic_year_end_display').val(nextYear).trigger('change.select2');
-                }
             });
 
             // Set search input placeholder when dropdown opens
