@@ -166,7 +166,8 @@ class OjtLifecycleTest extends TestCase
         $this->withCredentials()->get('/studentLists')->assertOk()->assertDontSee('Completed Candidate');
         $this->withCredentials()->get('/studentLists?ojt_status=legacy_inactive')->assertOk()->assertSee('Legacy Inactive')->assertSee('Completed Candidate')->assertDontSee('Late Starter');
         $impact = DB::transaction(fn () => app(AcademicYearRollover::class)->preview(2027));
-        $this->assertCount(0, $impact['links']);
+        $this->assertSame([10], array_map('intval', array_column($impact['links'], 'student_id')));
+        $this->assertDatabaseCount('company_student', 2);
         $this->assertCount(0, $impact['classes']);
     }
 

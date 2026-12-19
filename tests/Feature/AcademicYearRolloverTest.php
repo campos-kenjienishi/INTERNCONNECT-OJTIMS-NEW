@@ -146,6 +146,39 @@ class AcademicYearRolloverTest extends TestCase
         return ['year_start' => 2027, 'semester' => '1st Sem', 'rollover_confirmed' => 1, 'rollover_token' => $preview['token']];
     }
 
+    public function test_confirmed_legacy_cleanup_unlinks_all_legacy_associations_but_protects_ongoing_students(): void
+    {
+        DB::table('students')->whereIn('id', [11, 15, 17])->update(['ojt_status' => 'legacy_inactive']);
+        DB::table('students')->where('id', 11)->update(['ojt_period_start' => 2027, 'ojt_period_end' => 2028]);
+        DB::table('students')->where('id', 15)->update(['ojt_period_start' => null, 'ojt_period_end' => null]);
+        $service = app(\App\Services\AcademicYearRollover::class);
+        $impact = DB::transaction(fn () => $service->preview(2027));
+
+        $this->assertEqualsCanonicalizing([1, 5, 7, 8, 9], array_column($impact['links'], 'id'));
+        $this->assertEqualsCanonicalizing([1, 2], array_column($impact['classes'], 'id'));
+        $this->assertDatabaseCount('company_student', 9);
+        DB::transaction(fn () => $service->apply($impact, 2026, 2027, '1st Sem', 1));
+
+        $this->assertEqualsCanonicalizing([12, 13, 14, 16], DB::table('company_student')->pluck('student_id')->all());
+        $this->assertDatabaseHas('students', ['id' => 11, 'ojt_status' => 'legacy_inactive', 'ojt_completed_at' => null]);
+        $this->assertDatabaseCount('students', 7);
+        $this->assertDatabaseCount('companies', 4);
+        $this->assertDatabaseCount('file_requirements', 1);
+        $this->assertDatabaseHas('companies', ['id' => 1, 'student_names_display' => 'Current Student, Manual Guest, Future Student, Unknown Student, Invalid Student']);
+        $snapshot = json_decode(DB::table('academic_year_rollovers')->value('snapshot'), true);
+        $this->assertCount(5, $snapshot['links']);
+        $this->assertTrue(Storage::disk('local')->exists('moa/old.pdf'));
+    }
+
+    public function test_ongoing_student_still_protects_a_shared_legacy_class(): void
+    {
+        DB::table('students')->where('id', 11)->update(['ojt_status' => 'legacy_inactive']);
+        DB::table('students')->where('id', 12)->update(['class_id' => 1]);
+        $impact = DB::transaction(fn () => app(\App\Services\AcademicYearRollover::class)->preview(2027));
+        $this->assertNotContains(1, array_column($impact['classes'], 'id'));
+        $this->assertNotContains(12, array_column($impact['links'], 'student_id'));
+    }
+
     public function test_forward_rollover_first_previews_without_modifying_any_records(): void
     {
         $preview = $this->preview();
@@ -266,6 +299,9 @@ class AcademicYearRolloverTest extends TestCase
         $html = view('partials.academic-settings', ['academicSettingsReady' => true, 'academicPeriod' => AcademicPeriod::first(), 'errors' => new \Illuminate\Support\ViewErrorBag()])->render();
         $this->assertStringContainsString('Confirm school-year rollover', $html);
         $this->assertStringContainsString('No files will be deleted.', $html);
+        $this->assertStringNotContainsString('Review OJT Completion', $html);
+        $this->assertStringNotContainsString('Review Legacy Students', $html);
+        $this->assertStringContainsString('Review Previous-Year Records', $html);
         $this->assertStringContainsString($preview['token'], $html);
         $document = new \DOMDocument();
         @$document->loadHTML($html, LIBXML_NONET);
