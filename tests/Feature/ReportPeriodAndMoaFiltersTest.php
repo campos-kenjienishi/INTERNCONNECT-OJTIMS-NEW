@@ -88,6 +88,20 @@ class ReportPeriodAndMoaFiltersTest extends TestCase
         $this->assertStringContainsString('All Statuses', $html);
     }
 
+    public function test_moas_sort_active_first_then_newest_school_year_and_id(): void
+    {
+        foreach ([20 => '2022-2023', 21 => '2026 - 2027', 22 => '2026–2027', 23 => 'invalid'] as $companyId => $schoolYear) {
+            DB::table('companies')->insert([
+                'id' => $companyId, 'company_name' => 'Company '.$companyId,
+                'school_year' => $schoolYear, 'valid_until' => '2027-12-31', 'course' => 'BSIT',
+            ]);
+        }
+        $view = app(\App\Http\Controllers\CompanyController::class)->companies(Request::create('/MOA'));
+        $this->assertSame([22, 21, 1, 20, 23, 2, 9, 10], $view->getData()['companies']->pluck('id')->all());
+        $view = app(ReportsController::class)->reportsExpired();
+        $this->assertSame([22, 21, 1, 20, 23, 2, 9, 10], $view->getData()['companies']->pluck('id')->all());
+    }
+
     public function test_coordinator_moa_status_filter_combines_with_program_and_school_year(): void
     {
         $controller = app(\App\Http\Controllers\CompanyController::class);
