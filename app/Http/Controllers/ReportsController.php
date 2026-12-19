@@ -139,11 +139,12 @@ class ReportsController extends Controller
         $schoolYears = $allReportStudents
             ->map(function ($student) {
                 $info = $student->studentInfo;
-                if (!$info || empty($info->school_year_start) || empty($info->school_year_end)) {
+                if (!$info) {
                     return null;
                 }
-
-                return trim($info->school_year_start . '-' . $info->school_year_end);
+                $start = $info->ojt_period_start ?: $info->school_year_start;
+                $end = $info->ojt_period_end ?: $info->school_year_end;
+                return $start && $end ? $start.'-'.$end : null;
             })
             ->filter()
             ->unique()
@@ -188,11 +189,12 @@ class ReportsController extends Controller
         $schoolYears = $allStudents
             ->map(function ($student) {
                 $info = $student->studentInfo;
-                if (!$info || empty($info->school_year_start) || empty($info->school_year_end)) {
+                if (!$info) {
                     return null;
                 }
-
-                return trim($info->school_year_start . '-' . $info->school_year_end);
+                $start = $info->ojt_period_start ?: $info->school_year_start;
+                $end = $info->ojt_period_end ?: $info->school_year_end;
+                return $start && $end ? $start.'-'.$end : null;
             })
             ->filter()
             ->unique()
@@ -202,21 +204,16 @@ class ReportsController extends Controller
             })
             ->values();
 
-        [$schoolYearStart, $schoolYearEnd] = array_pad(explode('-', str_replace(' ', '', $selectedSchoolYear)), 2, null);
     
         // Query users based on criteria
         $students = User::where('role', 0)
                         ->where('status', 1)
-                        ->whereHas('studentInfo', function ($query) use ($selectedCourse, $schoolYearStart, $schoolYearEnd) {
+                        ->whereHas('studentInfo', function ($query) use ($selectedCourse) {
                             if ($selectedCourse !== '') {
                                 $query->where('course', $selectedCourse);
                             }
-                            if (!empty($schoolYearStart) && !empty($schoolYearEnd)) {
-                                $query->where('school_year_start', $schoolYearStart)
-                                    ->where('school_year_end', $schoolYearEnd);
-                            }
                         })
-                        ->get();
+                        ->with('studentInfo')->get();
 
 
                         $students = app(ReportAcademicPeriod::class)->students($students, $selectedSchoolYear, $selectedSemester);

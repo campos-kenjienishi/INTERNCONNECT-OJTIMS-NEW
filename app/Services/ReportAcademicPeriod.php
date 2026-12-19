@@ -33,22 +33,33 @@ class ReportAcademicPeriod
     public function students(Collection $students, string $schoolYear, string $semester): Collection
     {
         $classIds = $students->map(fn ($student) => $student->studentInfo?->class_id)->filter()->unique();
-        $classes = $semester !== '' && Schema::hasTable('classes')
+        $classes = Schema::hasTable('classes')
             ? Classes::whereIn('id', $classIds)->get()->keyBy('id') : collect();
 
         return $students->filter(function ($student) use ($schoolYear, $semester, $classes) {
             $info = $student->studentInfo;
-            if (!$info || ($schoolYear !== '' && $info->school_year_start . '-' . $info->school_year_end !== $schoolYear)) {
+            if (!$info) {
                 return false;
             }
-            if ($semester === '') return true;
-            if (trim((string) $info->semester) !== '') {
-                return $this->semester($info->semester) === $semester;
-            }
             $class = $classes->get($info->class_id);
-            return $class && $this->semester($class->semester) === $semester
-                && $class->school_year_start == $info->school_year_start
-                && $class->school_year_end == $info->school_year_end;
+            $hasCohort = $info->ojt_period_start && $info->ojt_period_end;
+            $hasClassPeriod = $class && $class->school_year_start && $class->school_year_end;
+            if ($hasCohort) {
+                $recordYear = $info->ojt_period_start.'-'.$info->ojt_period_end;
+                $recordSemester = $this->semester($info->ojt_semester);
+                if ($recordSemester === '' && $hasClassPeriod
+                    && $class->school_year_start.'-'.$class->school_year_end === $recordYear) {
+                    $recordSemester = $this->semester($class->semester);
+                }
+            } elseif ($hasClassPeriod) {
+                $recordYear = $class->school_year_start.'-'.$class->school_year_end;
+                $recordSemester = $this->semester($class->semester);
+            } else {
+                $recordYear = $info->school_year_start.'-'.$info->school_year_end;
+                $recordSemester = $this->semester($info->semester);
+            }
+            return ($schoolYear === '' || $recordYear === $schoolYear)
+                && ($semester === '' || $recordSemester === $semester);
         })->values();
     }
 }

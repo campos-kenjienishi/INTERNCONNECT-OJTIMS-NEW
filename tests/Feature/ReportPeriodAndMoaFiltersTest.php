@@ -119,6 +119,41 @@ class ReportPeriodAndMoaFiltersTest extends TestCase
         }
     }
 
+    public function test_reports_use_saved_ojt_cohort_instead_of_synced_profile_period(): void
+    {
+        Schema::table('students', function (Blueprint $table) {
+            $table->unsignedSmallInteger('ojt_period_start')->nullable();
+            $table->unsignedSmallInteger('ojt_period_end')->nullable();
+            $table->string('ojt_semester')->nullable();
+        });
+        DB::table('students')->where('id', 3)->update([
+            'class_id' => null, 'school_year_start' => 2027, 'school_year_end' => 2028,
+            'semester' => null, 'ojt_period_start' => 2026, 'ojt_period_end' => 2027, 'ojt_semester' => '2nd Sem',
+        ]);
+        DB::table('students')->where('id', 4)->update([
+            'school_year_start' => 2026, 'school_year_end' => 2027, 'semester' => '2nd Sem',
+            'ojt_period_start' => 2025, 'ojt_period_end' => 2026, 'ojt_semester' => 'Summer',
+        ]);
+        $controller = app(ReportsController::class);
+        foreach ([$controller->reports(), $controller->generateReport(Request::create('/OJTReports', 'POST'))] as $view) {
+            $this->assertSame([3], array_map(fn ($row) => $row['student']->id, $view->getData()['studentData']));
+        }
+        $view = $controller->generateReport(Request::create('/OJTReports', 'POST', [
+            'school_year' => '2025-2026', 'semester' => 'Summer Term',
+        ]));
+        $this->assertSame([4], array_map(fn ($row) => $row['student']->id, $view->getData()['studentData']));
+    }
+
+    public function test_legacy_class_period_prevents_synced_students_entering_the_current_report(): void
+    {
+        DB::table('classes')->where('id', 4)->update([
+            'school_year_start' => 2025, 'school_year_end' => 2026, 'semester' => 'Summer',
+        ]);
+        DB::table('students')->where('id', 4)->update(['semester' => '2nd Sem']);
+        $view = app(ReportsController::class)->reports();
+        $this->assertSame([3], array_map(fn ($row) => $row['student']->id, $view->getData()['studentData']));
+    }
+
     public function test_professor_defaults_apply_but_explicit_filters_can_override_them(): void
     {
         Session::put('loginId', 2);

@@ -361,6 +361,26 @@ class StudentProfileReadOnlyTest extends TestCase
         $this->assertDatabaseHas('students', ['user_id' => 1, 'school_year_start' => '2026', 'school_year_end' => '2027', 'semester' => '1st Sem', 'academic_period_id' => null]);
     }
 
+    public function test_sync_preserves_the_original_ojt_cohort_before_applying_maintenance(): void
+    {
+        Schema::table('students', function (Blueprint $table) {
+            $table->unsignedSmallInteger('ojt_period_start')->nullable();
+            $table->unsignedSmallInteger('ojt_period_end')->nullable();
+            $table->string('ojt_semester')->nullable();
+        });
+        $this->createPeriodsTable();
+        DB::table('academic_periods')->insert(['year_start' => 2027, 'year_end' => 2028, 'semester' => '2nd Sem', 'is_open' => true, 'is_default' => true]);
+        DB::table('students')->where('user_id', 1)->update(['semester' => 'Summer']);
+        $this->fakeUnchangedProfile(2);
+        foreach ([1, 2] as $attempt) {
+            $this->withCredentials()->postJson('/student/sync-guidance')->assertOk();
+            $this->assertDatabaseHas('students', [
+                'user_id' => 1, 'school_year_start' => '2027', 'school_year_end' => '2028', 'semester' => '2nd Sem',
+                'ojt_period_start' => 2026, 'ojt_period_end' => 2027, 'ojt_semester' => 'Summer',
+            ]);
+        }
+    }
+
     public function test_coordinator_guisis_sync_uses_the_same_profile_fields_and_maintenance_period(): void
     {
         $this->createPeriodsTable();
