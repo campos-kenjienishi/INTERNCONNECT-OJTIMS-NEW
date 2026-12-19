@@ -94,7 +94,6 @@ class ReportsController extends Controller
         
     
         $students = User::where('role', 0)
-                    ->where('status', 1)
                     ->with('studentInfo')
                     ->get();
         $studentData = [];
@@ -182,7 +181,6 @@ class ReportsController extends Controller
         }
 
         $allStudents = User::where('role', 0)
-            ->where('status', 1)
             ->with('studentInfo')
             ->get();
 
@@ -207,7 +205,6 @@ class ReportsController extends Controller
     
         // Query users based on criteria
         $students = User::where('role', 0)
-                        ->where('status', 1)
                         ->whereHas('studentInfo', function ($query) use ($selectedCourse) {
                             if ($selectedCourse !== '') {
                                 $query->where('course', $selectedCourse);
