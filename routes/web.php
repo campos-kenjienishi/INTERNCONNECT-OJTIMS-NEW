@@ -102,6 +102,7 @@ Route::middleware(['auth.session.custom', 'role:1'])->group(function () {
     Route::post('/coordinator/transfer-role', [AuthController::class, 'transferCoordinatorRole'])->name('coordinator.transferRole');
     Route::put('/updateProfessor', [ProfessorController::class, 'update'])->name('updateProfessor');
     Route::get('/maintenance',[MaintenanceController::class,'maintenance']);
+    Route::post('/coordinator/academic-periods', [\App\Http\Controllers\AcademicSettingsController::class, 'savePeriod'])->name('academic-periods.store');
     Route::post('/coordinator/retention/state', [\App\Http\Controllers\DataRetentionController::class, 'update'])->name('retention.update');
     Route::post('/coordinator/retention/preview', [\App\Http\Controllers\DataRetentionController::class, 'preview'])->name('retention.preview');
     Route::post('/coordinator/retention/dispose', [\App\Http\Controllers\DataRetentionController::class, 'dispose'])->middleware('throttle:5,1')->name('retention.dispose');

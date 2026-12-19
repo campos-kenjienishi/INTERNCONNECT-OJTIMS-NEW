@@ -402,11 +402,11 @@ class SyncStudentsUnified
 
                 // Skip overwriting course from GuiSIS so students retain InternConnect's official PUPTAS program list
                 if (empty($studentProfile->course) && $course) {
-                    $matchedCourse = \App\Models\Courses::whereRaw('LOWER(TRIM(acronym)) = ?', [strtolower($course)])
-                        ->orWhereRaw('LOWER(TRIM(course)) = ?', [strtolower($course)])
-                        ->first();
-                    $studentProfile->course = $matchedCourse ? $matchedCourse->course : $course;
-                    $profileChanged = true;
+                    $resolution = app(OfficialProgramResolver::class)->resolve($guisisData);
+                    if ($resolution['course']) {
+                        $studentProfile->course = $resolution['course']->course;
+                        $profileChanged = true;
+                    }
                 }
 
                 if ($yearSection && $studentProfile->year_and_section !== $yearSection) {
@@ -566,10 +566,10 @@ class SyncStudentsUnified
             }
             // Skip overwriting course from GuiSIS so students retain InternConnect's official PUPTAS program list
             if (empty($studentProfile->course) && $course) {
-                $matchedCourse = \App\Models\Courses::whereRaw('LOWER(TRIM(acronym)) = ?', [strtolower($course)])
-                    ->orWhereRaw('LOWER(TRIM(course)) = ?', [strtolower($course)])
-                    ->first();
-                $studentProfile->course = $matchedCourse ? $matchedCourse->course : $course;
+                $resolution = app(OfficialProgramResolver::class)->resolve($guisisData);
+                if ($resolution['course']) {
+                    $studentProfile->course = $resolution['course']->course;
+                }
             }
             if ($yearSection) {
                 $studentProfile->year_and_section = $yearSection;

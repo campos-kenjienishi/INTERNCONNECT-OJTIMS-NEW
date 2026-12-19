@@ -26,9 +26,11 @@ class MaintenanceController extends Controller
                     }
 
         $data=Courses::all();
+        $academicSettingsReady = \Illuminate\Support\Facades\Schema::hasTable('academic_periods');
+        $academicPeriod = $academicSettingsReady ? \App\Models\AcademicPeriod::where('is_default', true)->where('is_open', true)->first() : null;
         $retentionWorkspace = app(DataRetentionController::class)->workspace(request(), app(\App\Services\DataRetentionService::class));
 
-    return view('ojtCoordinator.maintenance', compact('data','user', 'retentionWorkspace'));
+    return view('ojtCoordinator.maintenance', compact('data','user', 'retentionWorkspace', 'academicSettingsReady', 'academicPeriod'));
         
     }
     public function courses(Request $request){

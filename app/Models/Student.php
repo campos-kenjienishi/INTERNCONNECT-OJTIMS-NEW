@@ -16,6 +16,8 @@ class Student extends Model
         'user_id',
         'studentNum',
         'class_id',
+        'academic_period_id',
+        'semester',
         'date_of_birth',
         'contact_number',
         'address',

@@ -35,7 +35,6 @@ function createPage() {
         semester: '2nd Sem', academic_year_start: '2026', academic_year_end: '2027', year_and_section: '4-1',
     })) fields[name] = element(name, value);
     fields.course.tagName = 'SELECT';
-    element('academic_year_end_display');
     form.elements = { namedItem: name => fields[name] };
     for (const [name, value] of Object.entries({ 'first-name': 'Alex', 'middle-name': '', 'last-name': 'Student', email: 'alex@example.test' })) {
         element('onboarding-' + name, value);
@@ -59,7 +58,7 @@ function createPage() {
     let ready;
     const jquery = target => ({
         ready(handler) { ready = handler; },
-        on(name, handler) { if (target === '#academic_year_start') fields.academic_year_start.listeners[name] = handler; },
+        on(name, handler) { if (target === '#academic_year_start') name.split(' ').forEach(event => { fields.academic_year_start.listeners[event] = handler; }); },
         val(value) { elements.get(target.slice(1)).value = value; return this; },
         trigger() { return this; },
         select2() { return this; },
@@ -133,13 +132,28 @@ test('invalid required fields block review and registration', () => {
     assert.equal(page.elements.get('complete-registration').disabled, false);
 });
 
-test('academic year end updates without the optional Select2 plugin', () => {
+test('students can correct the suggested year and semester without Select2', () => {
     const page = createPage();
     page.fields.academic_year_start.value = '2027';
-    page.fields.academic_year_start.listeners.change.call(page.fields.academic_year_start);
+    page.fields.semester.value = '1st Sem';
+    page.fields.academic_year_start.listeners.input();
     page.context.goToReview();
     assert.equal(page.elements.get('review-academic-year').textContent, '2027 – 2028');
-    assert.equal(page.elements.get('academic_year_end_display').value, '2028');
+    assert.equal(page.elements.get('review-semester').textContent, '1st Sem');
+});
+
+test('maintenance school-year editor updates its ending year and handles empty input', () => {
+    const start = { value: '2026', addEventListener(name, handler) { this[name] = handler; } };
+    const end = { value: '' };
+    const document = { readyState: 'complete', getElementById: id => id === 'current-period-start' ? start : end };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../public/js/coordinator/academic-settings.js'), 'utf8'), { document });
+    assert.equal(end.value, '2027');
+    start.value = '2027';
+    start.input();
+    assert.equal(end.value, '2028');
+    start.value = '';
+    start.input();
+    assert.equal(end.value, '');
 });
 
 test('review has two separate pages and Enter on the first cannot register', () => {

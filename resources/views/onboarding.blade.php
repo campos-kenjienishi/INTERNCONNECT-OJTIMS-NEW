@@ -133,43 +133,32 @@
                                     <input type="text" name="studentNum" class="form-control" required readonly value="{{ $fetchedStudentNum }}">
                                 </div>
                             </div>
+                            @php $academicPeriod = $academicPeriod ?? null; @endphp
                             <div class="field-group span-3">
-                                <label class="form-label">Semester <span class="required-star">*</span></label>
+                                <label class="form-label" for="academic_year_start">School Year <span class="required-star">*</span></label>
+                                <div class="year-row d-flex gap-2 align-items-center">
+                                    <div class="input-wrap flex-grow-1">
+                                        <i class="fa fa-calendar i-icon"></i>
+                                        <input type="number" class="form-control" name="academic_year_start" id="academic_year_start" min="2000" max="2200" required value="{{ old('academic_year_start', $academicPeriod?->year_start) }}" placeholder="Start year" aria-label="School year start">
+                                    </div>
+                                    <span aria-hidden="true">–</span>
+                                    <div class="input-wrap flex-grow-1">
+                                        <input type="number" class="form-control" name="academic_year_end" id="academic_year_end" required readonly value="{{ old('academic_year_end', $academicPeriod?->year_end) }}" placeholder="End year" aria-label="School year end">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field-group span-3">
+                                <label class="form-label" for="onboarding-semester">Semester <span class="required-star">*</span></label>
                                 <div class="input-wrap has-select">
-                                    <i class="fa fa-calendar i-icon"></i>
-                                    <select name="semester" class="form-control" required>
-                                        <option value="" disabled {{ old('semester') ? '' : 'selected' }}>Select Semester</option>
-                                        <option value="1st Sem" {{ old('semester') === '1st Sem' ? 'selected' : '' }}>1st Sem</option>
-                                        <option value="2nd Sem" {{ old('semester') === '2nd Sem' ? 'selected' : '' }}>2nd Sem</option>
-                                        <option value="Summer" {{ old('semester') === 'Summer' ? 'selected' : '' }}>Summer</option>
+                                    <i class="fa fa-calendar-alt i-icon"></i>
+                                    <select class="form-control" name="semester" id="onboarding-semester" required>
+                                        <option value="" disabled {{ old('semester', $academicPeriod?->semester) ? '' : 'selected' }}>Choose a semester</option>
+                                        @foreach(['1st Sem', '2nd Sem', 'Summer'] as $semester)<option {{ old('semester', $academicPeriod?->semester) === $semester ? 'selected' : '' }}>{{ $semester }}</option>@endforeach
                                     </select>
                                 </div>
                             </div>
                             <div class="field-group span-3">
-                                <label class="form-label">Academic Year <span class="required-star">*</span> <small style="color: #fca5a5; font-size: 11px;">(Auto-consecutive)</small></label>
-                                <div class="year-row d-flex gap-2 align-items-center">
-                                    <div class="input-wrap has-select flex-grow-1">
-                                        <i class="fa fa-calendar-alt i-icon"></i>
-                                        <select name="academic_year_start" id="academic_year_start" class="form-control" required>
-                                            <option value="" disabled {{ old('academic_year_start') ? '' : 'selected' }}>Start Year</option>
-                                            @php $currY = (int) date('Y'); @endphp
-                                            @for ($year = ($currY + 2); $year >= ($currY - 5); $year--)
-                                                <option value="{{ $year }}" {{ old('academic_year_start') == $year ? 'selected' : '' }}>{{ $year }}</option>
-                                            @endfor
-                                        </select>
-                                    </div>
-                                    <span class="year-sep" style="color: #ffffff; font-weight: 700; font-size: 16px;">—</span>
-                                    <div class="input-wrap has-select flex-grow-1">
-                                        <i class="fa fa-calendar-alt i-icon"></i>
-                                        <select id="academic_year_end_display" class="form-control" disabled style="opacity: 0.85; cursor: not-allowed;">
-                                            <option value="" disabled {{ old('academic_year_end') ? '' : 'selected' }}>End Year</option>
-                                            @for ($year = ($currY + 3); $year >= ($currY - 4); $year--)
-                                                <option value="{{ $year }}" {{ old('academic_year_end') == $year ? 'selected' : '' }}>{{ $year }}</option>
-                                            @endfor
-                                        </select>
-                                        <input type="hidden" name="academic_year_end" id="academic_year_end" value="{{ old('academic_year_end', '') }}">
-                                    </div>
-                                </div>
+                                <div class="alert alert-info-custom mb-0" role="note">School year and semester are prefilled from Maintenance when available. You may correct them here before registration if they are outdated. The ending year is calculated automatically.</div>
                             </div>
                             <div class="field-group span-3">
                                 <label class="form-label">Year and Section <span class="required-star">*</span></label>

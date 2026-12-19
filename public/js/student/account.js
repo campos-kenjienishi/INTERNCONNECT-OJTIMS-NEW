@@ -243,12 +243,12 @@
 
             alertHelper.confirm({
                 system: 'guisis',
-                title: 'Sync Profile from GuiSIS?',
-                subtitle: 'Automatically fetch your verified academic & demographic details from Guidance.',
+                title: 'Sync Profile & Academic Period?',
+                subtitle: 'Fetch your personal details from GuiSIS and apply the default academic period from InternConnect Maintenance.',
                 bullets: [
-                    'Updates Student Number, Program, and Year & Section',
+                    'Checks your program against the official PUPTAS-backed list',
                     'Synchronizes Birthdate, Contact Number, and Home Address',
-                    'Keeps your student internship profile 100% verified and up-to-date'
+                    'Updates academic year and semester to the coordinator’s open default period in Maintenance; existing class assignments are not transferred'
                 ],
                 note: 'Safe Operation: Your existing application files and submissions remain safe.',
                 confirmBtnText: 'Yes, Sync My Profile'
@@ -257,7 +257,7 @@
                     alertHelper.loading({
                         system: 'guisis',
                         title: 'Connecting to GuiSIS...',
-                        subtitle: 'Fetching your official student record from GuiSIS...',
+                        subtitle: 'Checking GuiSIS details and the default academic period in Maintenance...',
                         cautionText: 'Please keep this tab open while your profile details are updating.'
                     });
 
@@ -276,30 +276,28 @@
                         success: function(res) {
                             if (res.success) {
                                 var d = res.data || {};
+                                var changed = d.changed_fields || [];
+                                var unchanged = d.unchanged_fields || [];
+                                var skipped = d.skipped_fields || [];
+                                var escapeText = function(value) { return $('<div>').text(String(value ?? '')).html(); };
                                 var syncedList = [];
-
-                                if (d.full_name) syncedList.push({ label: 'Full Name', value: d.full_name, icon: 'fa-user' });
-                                if (d.studentNum) syncedList.push({ label: 'Student Number', value: d.studentNum, icon: 'fa-id-card' });
-                                if (d.course) syncedList.push({ label: 'Program', value: d.course, icon: 'fa-graduation-cap' });
-                                if (d.year_and_section) syncedList.push({ label: 'Year & Section', value: d.year_and_section, icon: 'fa-layer-group' });
-                                if (d.contact_number) syncedList.push({ label: 'Contact Number', value: d.contact_number, icon: 'fa-phone' });
-                                if (d.date_of_birth) syncedList.push({ label: 'Date of Birth', value: d.date_of_birth, icon: 'fa-calendar-alt' });
-                                if (d.address) syncedList.push({ label: 'Home Address', value: d.address, icon: 'fa-map-marker-alt' });
-
-                                if (syncedList.length === 0 && d.synced_fields) {
-                                    syncedList = d.synced_fields;
-                                }
+                                [[changed, 'Updated'], [unchanged, 'Unchanged'], [skipped, 'Skipped']].forEach(function(group) {
+                                    group[0].forEach(function(field) {
+                                        syncedList.push({ label: escapeText(group[1] + ' — ' + field.label), value: escapeText(field.value + (field.source ? ' (' + field.source + ')' : '')) });
+                                    });
+                                });
 
                                 alertHelper.success({
                                     system: 'guisis',
-                                    title: 'Profile Synced!',
+                                    title: changed.length ? 'Profile Updated' : 'Sync Checked — No Changes',
                                     subtitle: res.message || 'Your verified student details were synchronized from GuiSIS.',
                                     stats: [
-                                        { label: 'Fields Synced', value: syncedList.length || 1, delta: true, colorClass: 'text-success', iconType: 'success', icon: 'fa-check-circle' },
-                                        { label: 'Data Source', value: 'GuiSIS', colorClass: 'text-primary', iconType: 'primary', icon: 'fa-university' }
+                                        { label: 'Fields Updated', value: changed.length, colorClass: 'text-success', iconType: 'success', icon: 'fa-check-circle' },
+                                        { label: 'Data Sources', value: 'GuiSIS + Maintenance', colorClass: 'text-primary', iconType: 'primary', icon: 'fa-university' }
                                     ],
                                     syncedDetails: syncedList,
-                                    detailsTitle: 'Information Synced from Guidance',
+                                    detailsTitle: 'Profile & Academic Period Sync Results',
+                                    detailsCountLabel: 'fields checked',
                                     confirmBtnText: 'Done & Refresh'
                                 }).then(() => {
                                     location.reload();

@@ -260,7 +260,7 @@
                             <i class="fa fa-shield-alt" aria-hidden="true"></i>
                             <div>
                                 <strong>Profile information is managed by GuiSIS</strong>
-                                <p>Your personal information is sourced from the Guidance System (GuiSIS). Personal and academic information cannot be changed here. For corrections, update your IIR in GuiSIS or contact Guidance, then select <strong>Sync from Guidance System (GuiSIS)</strong>. You can still change your local password.</p>
+                                <p>Your personal information is sourced from the Guidance System (GuiSIS). Personal and academic information cannot be changed here. For personal corrections, update your IIR in GuiSIS or contact Guidance, then select <strong>Sync from Guidance System (GuiSIS)</strong>. Program names are matched to the official PUPTAS-backed list. The same sync also applies the open default academic year and semester set in InternConnect Maintenance. Existing class assignments are not transferred; contact the OJT coordinator for class-related program changes. You can still change your local password.</p>
                                 <a href="{{ config('services.guisis.website_url') }}" target="_blank" rel="noopener noreferrer">Open GuiSIS <i class="fa fa-external-link-alt" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a>
                             </div>
                         </div>
@@ -358,6 +358,10 @@
                                 </div>
                             </div>
 
+                            <div class="field-group">
+                                <label class="field-label"><i class="fa fa-calendar"></i> Semester</label>
+                                <input class="field-input" type="text" value="{{ $data->studentInfo?->semester ?? 'Not provided' }}" readonly>
+                            </div>
                         </fieldset>
                     </div>
                 </div>

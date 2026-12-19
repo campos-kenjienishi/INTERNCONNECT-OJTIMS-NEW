@@ -363,8 +363,13 @@ class AuthController extends Controller
         $guisisData = $eligibility['profile'];
 
         $courses = Courses::all();
+        $academicPeriod = Schema::hasTable('academic_periods')
+            ? \App\Models\AcademicPeriod::where('is_default', true)->where('is_open', true)->first() : null;
+        $resolvedProgram = app(\App\Services\OfficialProgramResolver::class)->resolve($guisisData);
+        $guisisData['program'] = $resolvedProgram['course']?->course ?? '';
+        $guisisData['course'] = '';
 
-        return view('onboarding', compact('idp', 'guisisData', 'courses'));
+        return view('onboarding', compact('idp', 'guisisData', 'courses', 'academicPeriod'));
     }
 
     public function storeOnboarding(Request $request, string $email, GuidanceApiService $guidanceApi)
@@ -388,15 +393,20 @@ class AuthController extends Controller
             return redirect()->route('onboarding.show')->withErrors(['studentNum' => 'Use the student number on your verified GuiSIS record.']);
         }
 
+        if (!Schema::hasTable('academic_periods')) {
+            return redirect()->route('onboarding.show')->with('fail', 'Academic periods are not configured yet. Please contact the coordinator.');
+        }
         $request->validate([
             'studentNum' => ['required', 'regex:' . $this->studentNumberValidationPattern()],
-            'course' => ['required', 'string', 'max:255'],
+            'course' => ['required', 'string', 'max:255', 'exists:courses,course'],
             'semester' => ['required', 'in:1st Sem,2nd Sem,Summer'],
-            'academic_year_start' => ['required', 'integer'],
-            'academic_year_end' => ['required', 'integer', 'gt:academic_year_start'],
+            'academic_year_start' => ['required', 'integer', 'between:2000,2200'],
+            'academic_year_end' => ['required', 'integer', 'gt:academic_year_start', \Illuminate\Validation\Rule::in([(int) $request->input('academic_year_start') + 1])],
             'year_and_section' => ['required', 'regex:' . $this->yearAndSectionValidationPattern()],
             'information_confirmed' => ['required', 'accepted'],
         ]);
+        $period = \App\Models\AcademicPeriod::where('year_start', $request->integer('academic_year_start'))
+            ->where('year_end', $request->integer('academic_year_end'))->where('semester', $request->semester)->first();
 
         $firstName = $idp['first_name'] ?? $request->input('first_name', '');
         $middleName = $idp['middle_name'] ?? $request->input('middle_name', '');
@@ -424,6 +434,8 @@ class AuthController extends Controller
         $studentE->year_and_section = $request->year_and_section;
         $studentE->school_year_start = $request->academic_year_start;
         $studentE->school_year_end = $request->academic_year_end;
+        $studentE->semester = $request->semester;
+        $studentE->academic_period_id = $period?->id;
         $studentE->adviser_name = null;
         $studentE->user_id = $user->id;
 

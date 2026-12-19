@@ -48,10 +48,25 @@ class OnboardingIirTest extends TestCase
             $table->timestamps();
         });
         foreach (['professors', 'courses', 'schedules'] as $tableName) {
-            Schema::create($tableName, function (Blueprint $table) {
+            Schema::create($tableName, function (Blueprint $table) use ($tableName) {
                 $table->id();
+                if ($tableName === 'courses') {
+                    $table->string('course');
+                    $table->string('acronym')->nullable();
+                }
             });
         }
+        DB::table('courses')->insert(['course' => 'Bachelor of Science in Information Technology', 'acronym' => 'BSIT']);
+        Schema::create('academic_periods', function (Blueprint $table) {
+            $table->id();
+            $table->integer('year_start');
+            $table->integer('year_end');
+            $table->string('semester');
+            $table->boolean('is_open')->default(false);
+            $table->boolean('is_default')->default(false);
+            $table->timestamps();
+        });
+        DB::table('academic_periods')->insert(['year_start' => 2026, 'year_end' => 2027, 'semester' => '2nd Sem', 'is_open' => true, 'is_default' => true]);
     }
 
     protected function tearDown(): void
@@ -106,10 +121,6 @@ class OnboardingIirTest extends TestCase
 
     public function test_unmatched_guisis_program_does_not_default_to_the_first_course(): void
     {
-        Schema::table('courses', function (Blueprint $table) {
-            $table->string('course');
-        });
-        DB::table('courses')->insert(['course' => 'Bachelor of Science in Information Technology']);
         $this->fakeProfile($this->profile() + ['program' => 'Unmatched program']);
 
         $response = $this->withSession(['idp_onboarding_data' => $this->identity])->get('/onboarding')->assertOk();
@@ -120,11 +131,7 @@ class OnboardingIirTest extends TestCase
 
     public function test_validation_retry_retains_the_selected_program_instead_of_guisis_default(): void
     {
-        Schema::table('courses', function (Blueprint $table) {
-            $table->string('course');
-        });
         DB::table('courses')->insert([
-            ['course' => 'Bachelor of Science in Information Technology'],
             ['course' => 'Bachelor of Secondary Education major in English'],
         ]);
         $this->fakeProfile($this->profile() + ['program' => 'Bachelor of Science in Information Technology']);
@@ -250,6 +257,9 @@ class OnboardingIirTest extends TestCase
     {
         return [
             'program missing' => ['course', ''],
+            'unofficial program' => ['course', 'Invented Program'],
+            'start year outside range' => ['academic_year_start', '1999'],
+            'end year not consecutive' => ['academic_year_end', '2030'],
             'semester missing' => ['semester', ''],
             'semester invalid' => ['semester', 'Unknown'],
             'start year missing' => ['academic_year_start', ''],
@@ -290,6 +300,63 @@ class OnboardingIirTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_maintenance_values_prefill_editable_onboarding_inputs(): void
+    {
+        $this->fakeProfile($this->profile());
+        $response = $this->withSession(['idp_onboarding_data' => $this->identity])->get('/onboarding')->assertOk();
+        $document = new \DOMDocument();
+        @$document->loadHTML($response->getContent(), LIBXML_NONET);
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(1, $xpath->query('//input[@name="academic_year_start" and @value="2026" and not(@readonly) and not(@disabled)]')->length);
+        $this->assertSame(1, $xpath->query('//select[@name="semester" and not(@disabled)]/option[@selected and text()="2nd Sem"]')->length);
+        $this->assertSame(0, $xpath->query('//select[@name="academic_period_id"]')->length);
+    }
+
+    public static function manualAcademicChoices(): array
+    {
+        return ['outdated default' => ['outdated'], 'no settings yet' => ['missing'], 'legacy closed default' => ['closed']];
+    }
+
+    #[DataProvider('manualAcademicChoices')]
+    public function test_students_can_correct_the_suggested_period_without_changing_maintenance(string $state): void
+    {
+        $this->createRegistrationTables();
+        if ($state === 'missing') {
+            DB::table('academic_periods')->delete();
+        } elseif ($state === 'closed') {
+            DB::table('academic_periods')->where('id', 1)->update(['is_open' => false]);
+        }
+        $this->fakeProfile($this->profile());
+        $this->withSession(['idp_onboarding_data' => $this->identity])->post('/onboarding/student@example.test', [
+            'studentNum' => '2023-00098-TG-0', 'course' => 'Bachelor of Science in Information Technology',
+            'academic_period_id' => 999, 'semester' => '1st Sem', 'academic_year_start' => 2027,
+            'academic_year_end' => 2028, 'year_and_section' => '4-1', 'information_confirmed' => 1,
+        ])->assertRedirect(route('student_home'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('students', ['school_year_start' => '2027', 'school_year_end' => '2028', 'semester' => '1st Sem', 'academic_period_id' => null]);
+        $this->assertDatabaseCount('academic_periods', $state === 'missing' ? 0 : 1);
+        if ($state !== 'missing') {
+            $this->assertDatabaseHas('academic_periods', ['id' => 1, 'year_start' => 2026, 'semester' => '2nd Sem', 'is_default' => true]);
+        }
+    }
+
+    public function test_manual_choices_survive_validation_errors(): void
+    {
+        $this->fakeProfile($this->profile());
+        $response = $this->withSession(['idp_onboarding_data' => $this->identity, '_old_input' => [
+            'academic_year_start' => 2027, 'academic_year_end' => 2028, 'semester' => '1st Sem',
+        ]])->get('/onboarding')->assertOk();
+        $this->assertStringContainsString('value="2027" placeholder="Start year"', $response->getContent());
+        $this->assertMatchesRegularExpression('/<option selected>1st Sem<\/option>/', $response->getContent());
+    }
+
+    public function test_guisis_program_code_prefills_the_official_program_name(): void
+    {
+        DB::table('courses')->insert(['course' => 'Bachelor of Secondary Education major in English', 'acronym' => 'BSED-ENGLISH']);
+        $this->fakeProfile($this->profile() + ['program' => ['name' => 'Bachelor of Science in Education - English', 'code' => 'BSED-ENGLISH']]);
+        $response = $this->withSession(['idp_onboarding_data' => $this->identity])->get('/onboarding')->assertOk();
+        $this->assertMatchesRegularExpression('/<option value="Bachelor of Secondary Education major in English" selected>/', $response->getContent());
+    }
+
     public function test_legacy_registration_cannot_bypass_identity_and_guisis_checks(): void
     {
         $this->get('/registration')->assertRedirect(route('idp.redirect'));
@@ -315,10 +382,36 @@ class OnboardingIirTest extends TestCase
     #[DataProvider('deferredProfessorInputs')]
     public function test_verified_student_can_complete_registration_once(array $professorInput): void
     {
+        $this->createRegistrationTables();
+        $this->fakeProfile($this->profile());
+
+        $this->withSession(['idp_onboarding_data' => $this->identity])->post('/onboarding/student@example.test', array_merge([
+            'studentNum' => '2023-00098-TG-0',
+            'course' => 'Bachelor of Science in Information Technology',
+            'semester' => '2nd Sem',
+            'information_confirmed' => '1',
+            'academic_period_id' => 1,
+            'academic_year_start' => 2026,
+            'academic_year_end' => 2027,
+            'year_and_section' => '3-1',
+        ], $professorInput))->assertRedirect(route('student_home'))->assertSessionMissing('idp_onboarding_data')->assertSessionHas('loginId');
+
+        $this->assertDatabaseHas('users', ['email' => 'student@example.test', 'idp_user_id' => 'student-uuid', 'role' => '0']);
+        $this->assertDatabaseHas('students', ['studentNum' => '2023-00098-TG-0', 'adviser_name' => null, 'class_id' => null]);
+        $this->assertDatabaseHas('students', ['academic_period_id' => 1, 'semester' => '2nd Sem', 'school_year_start' => '2026', 'school_year_end' => '2027']);
+        $this->assertDatabaseCount('o_j_t_information', 1);
+        $this->post('/onboarding/student@example.test')->assertRedirect('/');
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    private function createRegistrationTables(): void
+    {
         Schema::create('students', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('class_id')->nullable();
+            $table->unsignedBigInteger('academic_period_id')->nullable();
+            $table->string('semester')->nullable();
             foreach (['studentNum', 'course', 'year_and_section', 'school_year_start', 'school_year_end', 'adviser_name'] as $column) {
                 $table->string($column)->nullable();
             }
@@ -340,22 +433,5 @@ class OnboardingIirTest extends TestCase
         });
         Schema::drop('professors');
         Schema::drop('schedules');
-        $this->fakeProfile($this->profile());
-
-        $this->withSession(['idp_onboarding_data' => $this->identity])->post('/onboarding/student@example.test', array_merge([
-            'studentNum' => '2023-00098-TG-0',
-            'course' => 'Bachelor of Science in Information Technology',
-            'semester' => '2nd Sem',
-            'information_confirmed' => '1',
-            'academic_year_start' => 2026,
-            'academic_year_end' => 2027,
-            'year_and_section' => '3-1',
-        ], $professorInput))->assertRedirect(route('student_home'))->assertSessionMissing('idp_onboarding_data')->assertSessionHas('loginId');
-
-        $this->assertDatabaseHas('users', ['email' => 'student@example.test', 'idp_user_id' => 'student-uuid', 'role' => '0']);
-        $this->assertDatabaseHas('students', ['studentNum' => '2023-00098-TG-0', 'adviser_name' => null, 'class_id' => null]);
-        $this->assertDatabaseCount('o_j_t_information', 1);
-        $this->post('/onboarding/student@example.test')->assertRedirect('/');
-        $this->assertDatabaseCount('users', 1);
     }
 }

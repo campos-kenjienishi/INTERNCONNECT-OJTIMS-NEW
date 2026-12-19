@@ -273,7 +273,7 @@
                         '<div class="sync-details-box">' +
                         '<div class="sync-details-title">' +
                         '<span><i class="fas fa-database text-success me-1"></i> ' + (options.detailsTitle || 'Synced Profile Details') + '</span>' +
-                        '<span class="sync-details-badge-count">' + items.length + ' fields updated</span>' +
+                        '<span class="sync-details-badge-count">' + items.length + ' ' + (options.detailsCountLabel || 'fields updated') + '</span>' +
                         '</div>' +
                         '<div class="sync-details-list">';
 
