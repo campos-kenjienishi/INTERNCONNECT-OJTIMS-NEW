@@ -149,40 +149,15 @@
                 <div class="filter-header-icon"><i class="fa fa-filter"></i></div>
                 <div>
                     <h2>Generate MOA Report</h2>
-                    <p>Filter by school year and program to generate a report</p>
+                    <p>Filter by program and status. Active agreements appear first.</p>
                 </div>
             </div>
             <form action="{{ route('reports.generate.prof') }}" method="post">
                 @csrf
                 <div class="filter-card-body">
                     <div class="filter-group">
-                        <label class="filter-label"><i class="fa fa-calendar-alt"></i> School Year</label>
-                        <select class="filter-select" name="school_year" id="school_year">
-                            <option value="" {{ empty($selectedSchoolYear) ? 'selected' : '' }}>All School Years</option>
-                            @foreach (($schoolYears ?? collect()) as $year)
-                                <option value="{{ $year }}" {{ (string) ($selectedSchoolYear ?? '') === (string) $year ? 'selected' : '' }}>{{ $year }}</option>
-                            @endforeach
-                        </select>
-                        <div class="year-range-wrap" style="display:none;">
-                            <select class="filter-select" name="school_year_start" id="school_year_start">
-                                <option value="">Start Year</option>
-                                @for ($year = 2018; $year <= date('Y'); $year++)
-                                    <option value="{{ $year }}" {{ (string) request('school_year_start') === (string) $year ? 'selected' : '' }}>{{ $year }}</option>
-                                @endfor
-                            </select>
-                            <span class="year-separator">—</span>
-                            <select class="filter-select" name="school_year_end" id="school_year_end" data-selected="{{ request('school_year_end') }}">
-                                <option value="">End Year</option>
-                                @for ($year = 2019; $year <= date('Y'); $year++)
-                                    <option value="{{ $year }}" {{ (string) request('school_year_end') === (string) $year ? 'selected' : '' }}>{{ $year }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <span class="error-hint" id="school_year-error">Please select the school year.</span>
-                    </div>
-                    <div class="filter-group">
                         <label class="filter-label"><i class="fa fa-graduation-cap"></i> Program</label>
-                        <select class="filter-select" name="course" id="courseSelect">
+                        <select class="filter-select" name="course" id="courseSelect" data-applied-course="{{ $selectedCourse ?? '' }}">
                             <option value="" {{ empty($selectedCourse) ? 'selected' : '' }}>All Programs</option>
                             @foreach ($courseAll as $c)
                                 <option value="{{ $c->course }}" {{ (string) ($selectedCourse ?? '') === (string) $c->course ? 'selected' : '' }}>{{ $c->course }}</option>
@@ -190,11 +165,11 @@
                         </select>
                     </div>
                     <div class="filter-group">
-                        <label class="filter-label"><i class="fa fa-calendar-check"></i> Semester</label>
-                        <select class="filter-select" id="semester" name="semester">
-                            <option value="1st Semester" {{ request('semester') === '1st Semester' ? 'selected' : '' }}>1st Semester</option>
-                            <option value="2nd Semester" {{ request('semester') === '2nd Semester' ? 'selected' : '' }}>2nd Semester</option>
-                            <option value="Summer" {{ request('semester') === 'Summer' ? 'selected' : '' }}>Summer</option>
+                        <label class="filter-label" for="statusFilter"><i class="fa fa-filter"></i> Status</label>
+                        <select class="filter-select" id="statusFilter" name="status" data-applied-status="{{ $selectedStatus ?? '' }}">
+                            @foreach(['' => 'All MOAs', 'active' => 'Active', 'expiring_soon' => 'Expiring Soon', 'expired' => 'Expired', 'unknown' => 'Unknown'] as $value => $label)
+                                <option value="{{ $value }}" @selected(($selectedStatus ?? '') === $value)>{{ $label }}</option>
+                            @endforeach
                         </select>
                     </div>
                     <div class="filter-actions">
@@ -400,7 +375,8 @@
                             $status = match ($validity['status']) {
                                 'active' => 'Active',
                                 'expiring_soon' => 'Expiring Soon',
-                                default => 'Expired',
+                                'expired' => 'Expired',
+                                default => 'Unknown',
                             };
                             $daysRemaining = max(0, (int) ($validity['days_remaining'] ?? 0));
                             $expiryCountdown = $daysRemaining === 0
@@ -462,8 +438,10 @@
                                     <span class="badge-active"><i class="fa fa-circle"></i> Active</span>
                                 @elseif($status === 'Expiring Soon')
                                     <span class="badge-active" style="background:#fef3c7;color:#b45309;"><i class="fa fa-clock"></i> Expiring Soon &middot; {{ $expiryCountdown }}</span>
-                                @else
+                                @elseif($status === 'Expired')
                                     <span class="badge-expired"><i class="fa fa-times-circle"></i> Expired</span>
+                                @else
+                                    <span class="badge-expired">Unknown</span>
                                 @endif
                             </td>
                             <td>
@@ -554,7 +532,6 @@
 <form id="sendEmailForm" action="{{ url('/reportsExpired/send-email') }}" method="post" enctype="multipart/form-data" style="display:none;">
     @csrf
     <input type="hidden" id="courseHidden" name="course" value="{{ $selectedCourse ?? '' }}">
-    <input type="hidden" id="schoolYearHidden" name="school_year" value="{{ $selectedSchoolYear ?? '' }}">
     <input type="hidden" id="emailHidden"  name="email"  value="{{ $user->email ?? '' }}">
 </form>
 
@@ -569,7 +546,7 @@
             active_moa: @json($activeMOA ?? 0),
             expired_moa: @json($expiredMOA ?? 0),
             course: @json($selectedCourse ?? (isset($courseAll) && $courseAll->first() ? $courseAll->first()->course : null)),
-            school_year: @json($selectedSchoolYear ?? null)
+            status: @json($selectedStatus ?? '')
         },
         insight: @json($reportInsights ?? []),
         campusName: @json($campusName ?? config('campus.name', 'PUP Taguig Campus')),

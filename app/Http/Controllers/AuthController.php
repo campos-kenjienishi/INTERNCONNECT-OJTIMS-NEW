@@ -436,6 +436,12 @@ class AuthController extends Controller
         $studentE->school_year_end = $request->academic_year_end;
         $studentE->semester = $request->semester;
         $studentE->academic_period_id = $period?->id;
+        if (Schema::hasColumn('students', 'ojt_status')) {
+            $studentE->ojt_status = Student::OJT_ONGOING;
+            $studentE->ojt_period_start = $request->academic_year_start;
+            $studentE->ojt_period_end = $request->academic_year_end;
+            $studentE->ojt_semester = $request->semester;
+        }
         $studentE->adviser_name = null;
         $studentE->user_id = $user->id;
 
@@ -1440,17 +1446,18 @@ class AuthController extends Controller
     /**
      * Bulk sync existing students' profiles from GuiSIS.
      */
-    public function syncUsersFromGuisis(SyncStudentsUnified $syncer)
+    public function syncUsersFromGuisis(Request $request, \App\Services\CoordinatorGuidanceSync $syncer)
     {
-        @set_time_limit(300);
-        $summary = $syncer->syncGuisisOnly();
-
-        $pool = $summary['guisis_total_pool'] ?? 0;
-        return response()->json([
-            'success' => true,
-            'message' => "GuiSIS Demographic Sync completed! Profiles updated: {$summary['guisis_synced']}" . ($pool > 0 ? " from {$pool} GuiSIS records." : "."),
-            'summary' => $summary,
+        $actor = User::find(Session::get('loginId'));
+        abort_unless($actor && (int) $actor->role === 1, 403);
+        $data = $request->validate([
+            'after_id' => ['nullable', 'integer', 'min:0'],
+            'through_id' => ['nullable', 'integer', 'min:0'],
         ]);
+        return response()->json($syncer->batch(
+            (int) ($data['after_id'] ?? 0), isset($data['through_id']) ? (int) $data['through_id'] : null,
+            app(\App\Services\StudentGuidanceSync::class), app(\App\Services\GuidanceApiService::class)
+        ));
     }
 
     /**

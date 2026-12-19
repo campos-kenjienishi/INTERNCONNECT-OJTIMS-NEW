@@ -96,6 +96,8 @@ class AcademicYearRolloverTest extends TestCase
             ['id' => 16, 'user_id' => 16, 'class_id' => null, 'school_year_start' => '2024', 'school_year_end' => '2030'],
             ['id' => 17, 'user_id' => 17, 'class_id' => 2, 'school_year_start' => '2025', 'school_year_end' => '2026'],
         ]);
+        (require database_path('migrations/2026_12_20_000001_add_student_ojt_lifecycle.php'))->up();
+        DB::table('students')->whereIn('id', [11, 15, 17])->update(['ojt_status' => 'completed']);
         DB::table('classes')->insert([
             ['id' => 1, 'school_year_start' => '2025', 'school_year_end' => '2026', 'archived_at' => null],
             ['id' => 2, 'school_year_start' => '2026', 'school_year_end' => '2027', 'archived_at' => null],
@@ -282,6 +284,37 @@ class AcademicYearRolloverTest extends TestCase
         $this->assertDatabaseCount('company_student', 9);
         $this->assertDatabaseCount('academic_year_rollovers', 0);
         $this->assertStringContainsString('Old Student', DB::table('companies')->where('id', 1)->value('student_names_display'));
+    }
+
+    public function test_current_year_cleanup_can_be_explicitly_previewed_and_confirmed_after_initial_setup(): void
+    {
+        DB::table('academic_periods')->delete();
+        $input = ['year_start' => 2027, 'semester' => '1st Sem'];
+        $this->withCredentials()->post('/coordinator/academic-periods', $input)->assertRedirect();
+        $this->assertDatabaseCount('academic_year_rollovers', 0);
+        $input['review_previous_year_records'] = 1;
+        $this->withCredentials()->post('/coordinator/academic-periods', $input)->assertSessionHas('academic_rollover_prompt');
+        $preview = session('academic_rollover_prompt');
+        $this->assertTrue($preview['review_previous_year_records']);
+        $this->assertSame(2, $preview['class_count']);
+        $this->assertDatabaseCount('company_student', 9);
+        $input['rollover_token'] = $preview['token'];
+        $input['rollover_confirmed'] = 1;
+        $this->withCredentials()->post('/coordinator/academic-periods', $input)->assertSessionHas('success');
+        $this->assertDatabaseCount('academic_year_rollovers', 1);
+        $this->assertDatabaseCount('company_student', 6);
+        $this->assertNotNull(DB::table('classes')->where('id', 1)->value('archived_at'));
+        $this->assertDatabaseHas('classes', ['id' => 3, 'archived_at' => null]);
+    }
+
+    public function test_current_year_cleanup_cannot_reuse_a_regular_rollover_confirmation(): void
+    {
+        $preview = $this->preview();
+        $input = $this->confirmation($preview);
+        $input['review_previous_year_records'] = 1;
+        $this->withCredentials()->post('/coordinator/academic-periods', $input)->assertSessionHasErrors('year_start');
+        $this->assertDatabaseCount('company_student', 9);
+        $this->assertDatabaseCount('academic_year_rollovers', 0);
     }
 
     public function test_repeating_the_save_does_not_repeat_rollover_actions(): void

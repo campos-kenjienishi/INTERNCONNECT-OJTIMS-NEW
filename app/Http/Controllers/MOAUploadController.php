@@ -29,6 +29,43 @@ use App\Helpers\AuditLogger;
 
 class MOAUploadController extends Controller
 {
+    public function unlinkStudents(Request $request, int $id)
+    {
+        $actor = User::find(Session::get('loginId'));
+        abort_unless($actor && (int) $actor->role === 1, 403);
+
+        $data = $request->validate([
+            'student_ids' => ['required', 'array', 'min:1', 'max:500'],
+            'student_ids.*' => ['required', 'integer', 'distinct'],
+            'confirm_unlink' => ['required', 'accepted'],
+        ]);
+
+        DB::transaction(function () use ($id, $data) {
+            $company = Company::whereKey($id)->lockForUpdate()->firstOrFail();
+            $links = DB::table('company_student')->where('company_id', $id)
+                ->whereIn('student_id', $data['student_ids'])->lockForUpdate()->get();
+            if ($links->count() !== count($data['student_ids'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'student_ids' => 'The linked students changed. Refresh the MOA list and select the students again.',
+                ]);
+            }
+
+            $students = $company->students()->with('user')->whereIn('students.id', $data['student_ids'])->get();
+            $company->students()->detach($data['student_ids']);
+            foreach ($students as $student) {
+                $this->updateCompanyStudentDisplay($company, $student->full_name);
+            }
+
+            AuditLogger::log('MOA', 'Unlink Students', json_encode([
+                'company_id' => $id,
+                'removed_links' => $links->map(fn ($link) => (array) $link)->all(),
+                'documents_preserved' => true,
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        return redirect('/MOA')->with('success', count($data['student_ids']) . ' student(s) unlinked. The MOA, documents, and history were preserved.');
+    }
+
     public function __construct(
         private readonly PrivateDocumentStorage $documents,
         private readonly DocumentAccessService $documentAccess,

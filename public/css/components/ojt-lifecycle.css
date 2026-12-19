@@ -1,0 +1,12 @@
+.ojt-lifecycle-page { max-width:1300px; margin:36px auto; padding:0 24px; font-family:inherit; }
+.ojt-lifecycle-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:24px; }
+.ojt-lifecycle-heading h1 { font-size:25px; font-weight:700; }
+.ojt-lifecycle-heading p, .ojt-lifecycle-table p { font-size:13px; line-height:1.7; }
+.ojt-lifecycle-table { overflow-x:auto; border:1px solid #e2e8f0; border-radius:12px; margin:20px 0; }
+.ojt-lifecycle-table th { background:#7f1d1d; color:white; padding:16px; }
+.ojt-lifecycle-table td { min-width:130px; padding:16px; font-size:13px; }
+.ojt-lifecycle-confirm { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:20px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:24px; }
+.ojt-lifecycle-confirm label { font-size:13px; line-height:1.7; }
+.ojt-lifecycle-confirm button { flex-shrink:0; }
+.ojt-lifecycle-confirm input, .ojt-lifecycle-table input { width:17px; height:17px; accent-color:#991b1b; }
+@media(max-width:768px) { .ojt-lifecycle-heading, .ojt-lifecycle-confirm { flex-direction:column; align-items:stretch; } .ojt-lifecycle-page { padding:0 14px; } }

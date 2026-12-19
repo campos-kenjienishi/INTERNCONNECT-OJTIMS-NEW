@@ -230,7 +230,8 @@ class AcademicSettingsTest extends TestCase
         $this->assertSame(0, $xpath->query('//section[@id="guisis-program-mappings"]')->length);
         $this->assertSame(1, $xpath->query('//input[@id="current-period-start" and @value="2026" and not(@readonly)]')->length);
         $this->assertSame(1, $xpath->query('//select[@name="semester"]/option[@selected and text()="2nd Sem"]')->length);
-        $this->assertSame(1, $xpath->query('//form')->length);
+        $this->assertSame(2, $xpath->query('//form')->length);
+        $this->assertSame(1, $xpath->query('//input[@name="review_previous_year_records" and @value="1"]')->length);
         $this->assertSame(0, $xpath->query('//details')->length);
     }
 }

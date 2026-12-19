@@ -456,7 +456,7 @@
                 <input type="hidden" name="company_id" id="linkExistingMoaCompanyId">
             </form>
 
-            <form id="studentMoaForm" action="{{ url('/companyCreate') }}" method="post" enctype="multipart/form-data" data-upload-validation data-upload-description="Checking the MOA PDF type, structure, size, and security requirements. Please keep this page open.">
+            <form id="studentMoaForm" action="{{ url('/companyCreate') }}" method="post" enctype="multipart/form-data" data-moa-duplicate-check="{{ route('moa.duplicateCheck') }}" data-upload-validation data-upload-description="Checking the MOA PDF type, structure, size, and security requirements. Please keep this page open.">
                 @csrf
                 <div class="modal-body">
 
@@ -947,6 +947,7 @@
 
     @include('partials.moa-renewal-history')
     @include('partials.upload-validation')
+    <script src="{{ vasset('js/components/moa-duplicate-check.js') }}"></script>
     <script src="{{ vasset('js/student/companies.js') }}?v={{ time() }}" defer></script>
 @include('students.setup-tour')
 </body>

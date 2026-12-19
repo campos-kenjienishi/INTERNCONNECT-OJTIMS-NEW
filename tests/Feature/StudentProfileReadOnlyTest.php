@@ -210,6 +210,67 @@ class StudentProfileReadOnlyTest extends TestCase
         $this->assertDatabaseHas('students', ['user_id' => 1, 'class_id' => 27, 'course' => 'Original Program']);
     }
 
+    public function test_year_and_section_can_advance_with_an_assigned_class_without_transferring_membership(): void
+    {
+        DB::table('students')->where('user_id', 1)->update(['class_id' => 27]);
+        Schema::create('enrolls', function (Blueprint $table) {
+            $table->id();
+            $table->integer('student_id');
+            $table->integer('class_id');
+        });
+        DB::table('enrolls')->insert(['student_id' => 1, 'class_id' => 27]);
+        $service = $this->mock(GuidanceApiService::class);
+        $service->shouldReceive('getStudentByNumber')->twice()->andReturn([
+            'idpUuid' => 'student-uuid', 'studentNumber' => '2023-00098-TG-0',
+            'yearLevel' => 4, 'section' => 1,
+        ]);
+        $service->shouldReceive('getPersonalInfo')->twice()->andReturn(null);
+        $service->shouldReceive('getAddresses')->twice()->andReturn([]);
+        $response = $this->withCredentials()->postJson('/student/sync-guidance')->assertOk()
+            ->assertJsonPath('success', true)->assertJsonCount(1, 'data.changed_fields')
+            ->assertJsonPath('data.changed_fields.0.label', 'Year & Section')
+            ->assertJsonPath('data.changed_fields.0.value', '4-1');
+        $this->assertContains('Class Assignment', array_column($response->json('data.skipped_fields'), 'label'));
+        $this->assertDatabaseHas('students', ['user_id' => 1, 'year_and_section' => '4-1', 'class_id' => 27]);
+        $this->assertDatabaseHas('enrolls', ['student_id' => 1, 'class_id' => 27]);
+        $this->assertDatabaseCount('enrolls', 1);
+        $this->withCredentials()->postJson('/student/sync-guidance')->assertJsonCount(0, 'data.changed_fields');
+    }
+
+    public function test_snake_case_and_combined_year_section_responses_are_normalized(): void
+    {
+        $service = $this->mock(GuidanceApiService::class);
+        $service->shouldReceive('getStudentByNumber')->once()->andReturn([
+            'studentNumber' => '2023-00098-TG-0', 'year_level' => ' 4 ', 'section' => ' 1 ',
+        ]);
+        $service->shouldReceive('getStudentByNumber')->once()->andReturn([
+            'studentNumber' => '2023-00098-TG-0', 'year_section' => ' 4 – 2 ',
+        ]);
+        $service->shouldReceive('getPersonalInfo')->twice()->andReturn(null);
+        $service->shouldReceive('getAddresses')->twice()->andReturn([]);
+        $this->withCredentials()->postJson('/student/sync-guidance')->assertJsonPath('success', true);
+        $this->assertDatabaseHas('students', ['user_id' => 1, 'year_and_section' => '4-1']);
+        $this->withCredentials()->postJson('/student/sync-guidance')->assertJsonPath('success', true);
+        $this->assertDatabaseHas('students', ['user_id' => 1, 'year_and_section' => '4-2']);
+    }
+
+    public function test_missing_and_malformed_year_section_are_explicitly_skipped(): void
+    {
+        $service = $this->mock(GuidanceApiService::class);
+        foreach ([[], ['yearLevel' => ['unexpected'], 'section' => 1], ['year_section' => 'not a section']] as $fields) {
+            $service->shouldReceive('getStudentByNumber')->once()->andReturn(array_merge([
+                'studentNumber' => '2023-00098-TG-0',
+            ], $fields));
+        }
+        $service->shouldReceive('getPersonalInfo')->times(3)->andReturn(null);
+        $service->shouldReceive('getAddresses')->times(3)->andReturn([]);
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $response = $this->withCredentials()->postJson('/student/sync-guidance')->assertOk()->assertJsonPath('success', true);
+            $this->assertContains('Year & Section', array_column($response->json('data.skipped_fields'), 'label'));
+            $this->assertDatabaseHas('students', ['user_id' => 1, 'year_and_section' => '3-1']);
+        }
+    }
+
     public function test_sync_rejects_another_identity_before_mutating_anything(): void
     {
         $service = $this->mock(GuidanceApiService::class);
@@ -298,6 +359,106 @@ class StudentProfileReadOnlyTest extends TestCase
         $this->withCredentials()->postJson('/student/sync-guidance')->assertOk()->assertJsonCount(0, 'data.changed_fields')
             ->assertJsonFragment(['label' => 'Academic Year'])->assertJsonFragment(['label' => 'Semester']);
         $this->assertDatabaseHas('students', ['user_id' => 1, 'school_year_start' => '2026', 'school_year_end' => '2027', 'semester' => '1st Sem', 'academic_period_id' => null]);
+    }
+
+    public function test_coordinator_guisis_sync_uses_the_same_profile_fields_and_maintenance_period(): void
+    {
+        $this->createPeriodsTable();
+        DB::table('academic_periods')->insert(['year_start' => 2027, 'year_end' => 2028, 'semester' => '2nd Sem', 'is_open' => true, 'is_default' => true]);
+        DB::table('students')->where('user_id', 1)->update(['class_id' => 27]);
+        DB::table('courses')->insert(['course' => 'Official English', 'acronym' => 'BSED-ENGLISH']);
+        $api = $this->mock(GuidanceApiService::class);
+        $api->shouldReceive('getAllStudentProfiles')->never();
+        $api->shouldReceive('getStudentByNumber')->once()->with('2023-00098-TG-0')->andReturn([
+            'idpUuid' => 'student-uuid', 'studentNumber' => '2023-00098-TG-0',
+            'yearLevel' => 4, 'section' => 1, 'mobileNumber' => '09987654321',
+            'program' => ['code' => 'BSED-ENGLISH'], 'academicYear' => '2000-2001',
+        ]);
+        $api->shouldReceive('getPersonalInfo')->once()->andReturn(['dateOfBirth' => '2005-06-01']);
+        $api->shouldReceive('getAddresses')->once()->andReturn([['streetDetail' => 'Test Street', 'city' => ['name' => 'Test City']]]);
+        DB::table('users')->insert(['id' => 3, 'full_name' => 'Coordinator', 'role' => 1]);
+        session()->put('loginId', 3);
+        $response = app(\App\Http\Controllers\AuthController::class)->syncUsersFromGuisis(
+            \Illuminate\Http\Request::create('/coordinator/sync-users-guisis', 'POST'),
+            new \App\Services\CoordinatorGuidanceSync()
+        )->getData(true);
+        $this->assertSame(2, $response['summary']['processed']);
+        $this->assertSame(1, $response['summary']['profiles_updated']);
+        $this->assertSame(1, $response['summary']['profiles_failed']);
+        $this->assertFalse($response['has_more']);
+        $this->assertDatabaseHas('students', [
+            'user_id' => 1, 'year_and_section' => '4-1', 'class_id' => 27,
+            'course' => 'Original Program', 'school_year_start' => '2027', 'school_year_end' => '2028',
+            'semester' => '2nd Sem', 'date_of_birth' => '2005-06-01',
+            'contact_number' => '09987654321', 'address' => 'Test Street, Test City',
+        ]);
+        $this->assertDatabaseHas('users', ['id' => 1, 'idp_user_id' => 'student-uuid']);
+        $this->assertDatabaseCount('students', 1);
+        $labels = array_column($response['summary']['details'], 'label');
+        $this->assertTrue((bool) array_filter($labels, fn ($label) => str_contains($label, 'Class Assignment')));
+    }
+
+    public function test_coordinator_sync_batches_have_stable_cursors_and_count_unchanged_profiles(): void
+    {
+        $this->fakeUnchangedProfile(2);
+        DB::table('users')->insert(['id' => 4, 'full_name' => 'Later Student', 'first_name' => 'Later', 'last_name' => 'Student', 'role' => 0]);
+        $profile = DB::table('students')->where('user_id', 1)->first();
+        $copy = (array) $profile;
+        unset($copy['id']);
+        $copy['user_id'] = 4;
+        DB::table('students')->insert($copy);
+        $service = new \App\Services\CoordinatorGuidanceSync();
+        $first = $service->batch(0, null, app(\App\Services\StudentGuidanceSync::class), app(GuidanceApiService::class));
+        $this->assertSame(2, $first['next_after_id']);
+        $this->assertTrue($first['has_more']);
+        $this->assertSame(1, $first['summary']['profiles_unchanged']);
+        $this->assertSame(1, $first['summary']['profiles_failed']);
+        DB::table('users')->insert(['id' => 5, 'full_name' => 'New Registration', 'role' => 0]);
+        $second = $service->batch($first['next_after_id'], $first['through_id'], app(\App\Services\StudentGuidanceSync::class), app(GuidanceApiService::class));
+        $this->assertSame(4, $second['next_after_id']);
+        $this->assertSame(1, $second['summary']['processed']);
+        $this->assertFalse($second['has_more']);
+        $this->assertDatabaseCount('audit_logs', 2);
+    }
+
+    public function test_coordinator_sync_rejects_identity_mismatches_without_mutating_accounts(): void
+    {
+        $api = $this->mock(GuidanceApiService::class);
+        $api->shouldReceive('getStudentByNumber')->once()->andReturn(['studentNumber' => '2023-00098-TG-0', 'idpUuid' => 'wrong-uuid', 'firstName' => 'Incorrect']);
+        $result = (new \App\Services\CoordinatorGuidanceSync())->batch(0, 1, app(\App\Services\StudentGuidanceSync::class), $api);
+        $this->assertSame(1, $result['summary']['profiles_failed']);
+        $this->assertSame(0, $result['summary']['profiles_updated']);
+        $this->assertDatabaseHas('users', ['id' => 1, 'first_name' => 'Original', 'idp_user_id' => 'student-uuid']);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_coordinator_sync_does_not_report_failed_saves_as_updated(): void
+    {
+        Schema::drop('audit_logs');
+        $api = $this->mock(GuidanceApiService::class);
+        $api->shouldReceive('getStudentByNumber')->once()->andReturn(['studentNumber' => '2023-00098-TG-0', 'yearLevel' => 4, 'section' => 1]);
+        $api->shouldReceive('getPersonalInfo')->once()->andReturn(null);
+        $api->shouldReceive('getAddresses')->once()->andReturn([]);
+        $result = (new \App\Services\CoordinatorGuidanceSync())->batch(0, 1, app(\App\Services\StudentGuidanceSync::class), $api);
+        $this->assertSame(1, $result['summary']['profiles_failed']);
+        $this->assertSame(0, $result['summary']['profiles_updated']);
+        $this->assertDatabaseHas('students', ['user_id' => 1, 'year_and_section' => '3-1']);
+    }
+
+    public function test_bulk_sync_requires_a_coordinator_and_legacy_uuid_button_is_removed(): void
+    {
+        try {
+            app(\App\Http\Controllers\AuthController::class)->syncUsersFromGuisis(
+                \Illuminate\Http\Request::create('/coordinator/sync-users-guisis', 'POST'), new \App\Services\CoordinatorGuidanceSync()
+            );
+            $this->fail('Expected forbidden response');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        $view = file_get_contents(resource_path('views/ojtCoordinator/students.blade.php'));
+        $this->assertStringNotContainsString('btnSyncIdp', $view);
+        $this->assertStringNotContainsString('syncUsersIdpUrl', $view);
+        $this->assertStringContainsString('coordinator/guisis-sync.js', $view);
     }
 
     public function test_academic_period_changes_are_also_rolled_back_on_audit_failure(): void

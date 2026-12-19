@@ -299,8 +299,8 @@
                                     detailsTitle: 'Profile & Academic Period Sync Results',
                                     detailsCountLabel: 'fields checked',
                                     confirmBtnText: 'Done & Refresh'
-                                }).then(() => {
-                                    location.reload();
+                                }).then((result) => {
+                                    if (result?.isConfirmed) location.reload();
                                 });
                             } else {
                                 alertHelper.notice({

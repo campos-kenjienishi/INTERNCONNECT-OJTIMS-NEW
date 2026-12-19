@@ -21,6 +21,8 @@ use App\Helpers\AuditLogger;
 use App\Services\ReportAiInsightService;
 use App\Services\PrivateDocumentStorage;
 use App\Services\MoaValidityService;
+use App\Services\ReportAcademicPeriod;
+use App\Services\MoaReportFilter;
 
 class ReportsController extends Controller
 {
@@ -76,77 +78,13 @@ class ReportsController extends Controller
         return $schoolYear === '' ? null : $schoolYear;
     }
 
-    private function getProfessorRecentClass(?string $professorName)
-    {
-        $professorName = trim((string) $professorName);
 
-        if ($professorName === '') {
-            return null;
-        }
-
-        $query = Classes::where('adviser_name', $professorName);
-
-        if (Schema::hasColumn('classes', 'school_year_start')) {
-            $query->orderByDesc('school_year_start');
-        }
-
-        if (Schema::hasColumn('classes', 'school_year_end')) {
-            $query->orderByDesc('school_year_end');
-        }
-
-        if (Schema::hasColumn('classes', 'created_at')) {
-            $query->orderByDesc('created_at');
-        }
-
-        return $query->orderByDesc('id')->first();
-    }
-
-    private function getClassSchoolYearLabel($class): ?string
-    {
-        if (!$class || empty($class->school_year_start) || empty($class->school_year_end)) {
-            return null;
-        }
-
-        return $this->normalizeSchoolYearValue($class->school_year_start . '-' . $class->school_year_end);
-    }
-
-    private function buildProfessorMoaFilters(?User $user): array
-    {
-        $courseAll = Courses::orderBy('course')->get();
-        $schoolYears = Company::whereNotNull('school_year')
-            ->pluck('school_year')
-            ->map(fn ($schoolYear) => $this->normalizeSchoolYearValue($schoolYear))
-            ->filter()
-            ->unique()
-            ->sortDesc()
-            ->values();
-
-        $recentClass = $this->getProfessorRecentClass($user?->full_name);
-        $selectedCourse = trim((string) ($recentClass->course ?? ''));
-        if ($selectedCourse === '') {
-            $selectedCourse = $courseAll->first()?->course ?? '';
-        }
-
-        $selectedSchoolYear = $this->getClassSchoolYearLabel($recentClass);
-        if (!$selectedSchoolYear) {
-            $selectedSchoolYear = $schoolYears->first();
-        }
-
-        if ($selectedSchoolYear && !$schoolYears->contains($selectedSchoolYear)) {
-            $schoolYears = $schoolYears->prepend($selectedSchoolYear)->values();
-        }
-
-        return [
-            'courseAll' => $courseAll,
-            'schoolYears' => $schoolYears,
-            'selectedCourse' => $selectedCourse,
-            'selectedSchoolYear' => $selectedSchoolYear,
-            'recentClass' => $recentClass,
-        ];
-    }
 
     public function reports()
     {
+        $defaults = app(ReportAcademicPeriod::class)->defaults();
+        $selectedSchoolYear = $defaults['school_year'];
+        $selectedSemester = $defaults['semester'];
         $user = [];
 
         if (Session::has('loginId')) {
@@ -166,6 +104,8 @@ class ReportsController extends Controller
         $course = Courses::all();
     
     
+        $allReportStudents = $students;
+        $students = app(ReportAcademicPeriod::class)->students($students, $selectedSchoolYear, $selectedSemester);
         foreach ($students as $student) {
             $ojt = OJTInformation::where('studentNum', $student->studentNum)->first();
         
@@ -196,7 +136,7 @@ class ReportsController extends Controller
             ];
         }
 
-        $schoolYears = $students
+        $schoolYears = $allReportStudents
             ->map(function ($student) {
                 $info = $student->studentInfo;
                 if (!$info || empty($info->school_year_start) || empty($info->school_year_end)) {
@@ -214,11 +154,13 @@ class ReportsController extends Controller
             ->values();
 
         $reportInsights = $this->buildStudentReportInsights($studentData, null);
-        $selectedSemester = '1st Semester';
+        if ($selectedSchoolYear && !$schoolYears->contains($selectedSchoolYear)) {
+            $schoolYears->prepend($selectedSchoolYear);
+        }
         $selectedCourse = '';
     
         return view('ojtCoordinator.reportsT', compact('studentData', 'user', 'subjectData','course', 'reportInsights', 'schoolYears', 'selectedSemester', 'selectedCourse'))
-            ->with('selectedSchoolYear', null);
+            ->with('selectedSchoolYear', $selectedSchoolYear);
 
     }
 
@@ -226,8 +168,9 @@ class ReportsController extends Controller
 
     public function generateReport(Request $request)
     {
-        $selectedSchoolYear = trim((string) $request->input('school_year'));
-        $selectedSemester = trim((string) $request->input('semester', '1st Semester')) ?: '1st Semester';
+        $defaults = app(ReportAcademicPeriod::class)->defaults();
+        $selectedSchoolYear = trim((string) $request->input('school_year', $defaults['school_year']));
+        $selectedSemester = app(ReportAcademicPeriod::class)->semester($request->input('semester', $defaults['semester']));
         $selectedCourse = trim((string) $request->input('course', ''));
         $course = Courses::all();
 
@@ -276,6 +219,10 @@ class ReportsController extends Controller
                         ->get();
 
 
+                        $students = app(ReportAcademicPeriod::class)->students($students, $selectedSchoolYear, $selectedSemester);
+                        if ($selectedSchoolYear && !$schoolYears->contains($selectedSchoolYear)) {
+                            $schoolYears->prepend($selectedSchoolYear);
+                        }
                         $studentData = [];
         
                         // Initialize subject data array outside the loop
@@ -346,8 +293,9 @@ class ReportsController extends Controller
         abort_if($selectedClassId !== '' && !$classes->contains('id', (int) $selectedClassId), 403);
 
         $selectedCourse = trim($filters['course'] ?? '');
-        $selectedSchoolYear = preg_replace('/\s+/', '', $filters['school_year'] ?? '');
-        $selectedSemester = $filters['semester'] ?? '';
+        $defaults = app(ReportAcademicPeriod::class)->defaults();
+        $selectedSchoolYear = preg_replace('/\s+/', '', array_key_exists('school_year', $filters) ? ($filters['school_year'] ?? '') : $defaults['school_year']);
+        $selectedSemester = array_key_exists('semester', $filters) ? ($filters['semester'] ?? '') : $defaults['semester'];
         $normalizeSemester = static function ($semester) {
             return match (strtolower(trim((string) $semester))) {
                 '1st sem', '1st semester' => '1st Semester',
@@ -389,6 +337,9 @@ class ReportsController extends Controller
         $schoolYears = $classes->filter(fn ($class) => $class->school_year_start && $class->school_year_end)
             ->map(fn ($class) => $class->school_year_start . '-' . $class->school_year_end)
             ->unique()->sortDesc()->values();
+        if ($selectedSchoolYear && !$schoolYears->contains($selectedSchoolYear)) {
+            $schoolYears->prepend($selectedSchoolYear);
+        }
         $classLabel = $selectedClassId === '' ? 'All My Classes' : (string) $classes->firstWhere('id', (int) $selectedClassId)->room;
         $isProfessorReport = true;
         $reportInsights = $this->buildStudentReportInsights($studentData, $selectedCourse ?: null);
@@ -459,109 +410,49 @@ class ReportsController extends Controller
 
 public function reportsExpired()
     {
-        $user = [];
-    
-        if (Session::has('loginId')) {
-            $user = User::where('id', '=', Session::get('loginId'))->first();
-        }
-
-        $course = Courses::all();
-
-        $schoolYears = Company::whereNotNull('school_year')
-            ->pluck('school_year')
-            ->map(fn ($sy) => $this->normalizeSchoolYearValue($sy))
-            ->filter()
-            ->unique()
-            ->sortDesc()
-            ->values();
-
-        $selectedSchoolYear = $schoolYears->first();
-        $selectedCourse = '';
-
-        $companies = Company::all();
-        if ($selectedSchoolYear) {
-            $companies = $companies->filter(function ($company) use ($selectedSchoolYear) {
-                return $this->normalizeSchoolYearValue($company->school_year ?? '') === $selectedSchoolYear;
-            });
-        }
-        $companies = $this->annotateNatureOfBusiness($companies);
-        $companies = $this->prepareMoaReportCompanies($companies);
-
-        $campusName = config('campus.name', 'PUP Taguig Campus');
-
-        $reportInsights = $this->buildMoaReportInsights($companies, null);
-
-        return view('ojtCoordinator.reportsExpired', compact('companies', 'user', 'course', 'schoolYears', 'selectedSchoolYear', 'selectedCourse', 'reportInsights', 'campusName'));
+        return $this->moaReport(request(), false, false);
     }
-
 
     public function generateMOAReport(Request $request)
-{
-    $validatedData = $request->validate([
-        'school_year' => 'nullable|string',
-        'course' => 'nullable|string',
-    ]);
-
-    $schoolYear = $this->normalizeSchoolYearValue($validatedData['school_year'] ?? null);
-    $selectedSchoolYear = $schoolYear;
-    $selectedCourse = trim((string) ($validatedData['course'] ?? ''));
-
-    $user = User::find(Session::get('loginId'));
-    $course = Courses::all();
-
-    $schoolYears = Company::whereNotNull('school_year')
-        ->pluck('school_year')
-        ->map(fn ($sy) => $this->normalizeSchoolYearValue($sy))
-        ->filter()
-        ->unique()
-        ->sortDesc()
-        ->values();
-
-    $companies = Company::query();
-    if ($schoolYear) {
-        $companies->whereRaw("REPLACE(COALESCE(school_year, ''), ' ', '') = ?", [$schoolYear]);
+    {
+        return $this->moaReport($request, false, true);
     }
 
-    $companies = $companies->get();
-    if ($selectedCourse !== '') {
-        $companies = $companies->filter(function ($company) use ($selectedCourse) {
-            if ($this->companyMatchesCourse($company, $selectedCourse)) {
-                return true;
-            }
+    private function moaReport(Request $request, bool $professor, bool $generated)
+    {
+        $filters = $request->validate([
+            'course' => 'nullable|string|max:255',
+            'status' => 'nullable|in:active,expiring_soon,expired,unknown',
+        ]);
+        $selectedCourse = trim((string) ($filters['course'] ?? ''));
+        $selectedStatus = $filters['status'] ?? '';
+        $user = User::find(Session::get('loginId'));
+        $course = Courses::orderBy('course')->get();
+        $courseAll = $course;
+        $companies = Company::with('students')->get();
+        if ($selectedCourse !== '') {
+            $companies = $companies->filter(function ($company) use ($selectedCourse) {
+                return $this->companyMatchesCourse($company, $selectedCourse)
+                    || $company->students->contains('course', $selectedCourse);
+            });
+        }
+        $companies = app(MoaReportFilter::class)->apply($companies, $selectedStatus);
+        $companies = $this->annotateMoaFileStatus($companies);
+        $companies = $this->annotateNatureOfBusiness($companies);
+        $companies = $this->prepareMoaReportCompanies($companies);
+        $reportInsights = $this->buildMoaReportInsights($companies, $selectedCourse ?: null);
+        $campusName = config('campus.name', 'PUP Taguig Campus');
 
-            return $company->students()->where('course', $selectedCourse)->exists();
-        });
+        if ($generated) {
+            AuditLogger::log('Reports', 'Generate',
+                'Generated ' . ($professor ? 'professor ' : '') . 'MOA report for '
+                . ($selectedCourse ?: 'all programs') . '; status: ' . ($selectedStatus ?: 'all'),
+                Session::get('loginId'));
+        }
+
+        return view($professor ? 'professor.expiredMOAReports' : 'ojtCoordinator.reportsExpired',
+            compact('companies', 'user', 'course', 'courseAll', 'selectedCourse', 'selectedStatus', 'reportInsights', 'campusName'));
     }
-    $companies = $companies->sortByDesc(function ($company) {
-        return optional($company->created_at)->timestamp ?? $company->id;
-    })->values();
-    $companies = $this->annotateMoaFileStatus($companies);
-    $companies = $this->annotateNatureOfBusiness($companies);
-    $companies = $this->prepareMoaReportCompanies($companies);
-    $companyNames = $companies->pluck('company_name')->toArray();
-
-    $campusName = config('campus.name', 'PUP Taguig Campus');
-
-    // Retrieve students under the specified companies using where and get
-    $students = Student::whereHas('companies', function ($query) use ($companyNames) {
-        $query->whereIn('company_name', $companyNames);
-    });
-    if ($selectedCourse !== '') {
-        $students->where('course', $selectedCourse);
-    }
-    $students = $students->get();
-
-    AuditLogger::log(
-        'Reports',
-        'Generate',
-        'Generated MOA report for ' . ($selectedCourse ?: 'all programs') . ' (' . ($schoolYear ?: 'All school years') . ')',
-        Session::get('loginId') ?? null
-    );
-
-    $reportInsights = $this->buildMoaReportInsights($companies, $selectedCourse ?: null);
-
-    return view('ojtCoordinator.reportsExpired', compact('companies', 'students', 'user', 'course', 'schoolYears', 'selectedSchoolYear', 'selectedCourse', 'reportInsights', 'campusName'));
-}
 
 public function sendEmailExpired(Request $request)
 {
@@ -655,123 +546,15 @@ public function generateAiInsight(Request $request)
 
 public function reportsExpiredProf()
     {
-        $user = null;
-    
-        if (Session::has('loginId')) {
-            $user = User::where('id', '=', Session::get('loginId'))->first();
-        }
-
-        $filters = $this->buildProfessorMoaFilters($user);
-        $courseAll = $filters['courseAll'];
-        $schoolYears = $filters['schoolYears'];
-        $selectedCourse = $filters['selectedCourse'];
-        $selectedSchoolYear = $filters['selectedSchoolYear'];
-
-        $stu = Student::all();
-
-        $companies = Company::all();
-
-        if ($selectedSchoolYear) {
-            $companies = $companies->filter(function ($company) use ($selectedSchoolYear) {
-                return $this->normalizeSchoolYearValue($company->school_year ?? '') === $selectedSchoolYear;
-            });
-        }
-
-        if ($selectedCourse !== '') {
-            $companies = $companies->filter(function ($company) use ($selectedCourse) {
-                return $this->companyMatchesCourse($company, $selectedCourse)
-                    || $company->students()->where('course', $selectedCourse)->exists();
-            });
-        }
-
-        $companies = $companies->sortByDesc(function ($company) {
-            return optional($company->created_at)->timestamp ?? $company->id;
-        })->values();
-
-        $companyNames = $companies->pluck('company_name')->toArray();
-
-        // Retrieve students under the specified companies using where and get
-        // $students = Student::whereHas('companies', function ($query) use ($companyNames, $course) {
-        //     $query->whereIn('company_name', $companyNames)
-        //         ->where('course', $course); // Add condition to filter by course
-        // })->get();
-    
-        $companies = $this->annotateMoaFileStatus($companies);
-        $companies = $this->annotateNatureOfBusiness($companies);
-        $companies = $this->prepareMoaReportCompanies($companies);
-
-        $reportInsights = $this->buildMoaReportInsights($companies, $selectedCourse ?: null);
-
-        $campusName = config('campus.name', 'PUP Taguig Campus');
-
-        return view('professor.expiredMOAReports', compact('companies', 'user', 'stu', 'courseAll', 'schoolYears', 'selectedCourse', 'selectedSchoolYear', 'reportInsights', 'campusName'));
+        return $this->moaReport(request(), true, false);
     }
-
 
     public function generateMOAReportProf(Request $request)
-{
-    $validatedData = $request->validate([
-        'school_year' => 'nullable|string',
-        'course' => 'nullable|string',
-    ]);
-
-    $schoolYear = $this->normalizeSchoolYearValue($validatedData['school_year'] ?? null);
-    $user = User::find(Session::get('loginId'));
-    $filters = $this->buildProfessorMoaFilters($user);
-    $courseAll = $filters['courseAll'];
-    $schoolYears = $filters['schoolYears'];
-    $selectedCourse = trim((string) ($validatedData['course'] ?? ''));
-    $selectedSchoolYear = $schoolYear;
-
-    $companies = Company::query();
-
-    if ($schoolYear) {
-        $companies->whereRaw("REPLACE(COALESCE(school_year, ''), ' ', '') = ?", [$schoolYear]);
+    {
+        return $this->moaReport($request, true, true);
     }
 
-    $companies = $companies->get();
-    if ($selectedCourse !== '') {
-        $companies = $companies->filter(function ($company) use ($selectedCourse) {
-            if ($this->companyMatchesCourse($company, $selectedCourse)) {
-                return true;
-            }
 
-            // Backward compatibility for older records that only had student links.
-            return $company->students()->where('course', $selectedCourse)->exists();
-        });
-    }
-    $companies = $companies->sortByDesc(function ($company) {
-        return optional($company->created_at)->timestamp ?? $company->id;
-    })->values();
-    $companies = $this->annotateMoaFileStatus($companies);
-    $companyNames = $companies->pluck('company_name')->toArray();
-
-    // Retrieve students under the specified companies using where and get
-    $students = Student::whereHas('companies', function ($query) use ($companyNames) {
-        $query->whereIn('company_name', $companyNames);
-    });
-    if ($selectedCourse !== '') {
-        $students->where('course', $selectedCourse);
-    }
-    $students = $students->get();
-
-    $companies = $this->annotateMoaFileStatus($companies);
-    $companies = $this->annotateNatureOfBusiness($companies);
-    $companies = $this->prepareMoaReportCompanies($companies);
-
-    $campusName = config('campus.name', 'PUP Taguig Campus');
-
-    $reportInsights = $this->buildMoaReportInsights($companies, $selectedCourse ?: null);
-
-    AuditLogger::log(
-        'Reports',
-        'Generate',
-        'Generated professor MOA report for ' . ($selectedCourse ?: 'all programs') . ' (' . ($schoolYear ?: 'All school years') . ')',
-        Session::get('loginId') ?? null
-    );
-
-    return view('professor.expiredMOAReports', compact('companies', 'students', 'user', 'courseAll', 'schoolYears', 'selectedCourse', 'selectedSchoolYear', 'reportInsights', 'campusName'));
-}
 
     protected function buildStudentReportInsights($studentData, ?string $course = null)
     {

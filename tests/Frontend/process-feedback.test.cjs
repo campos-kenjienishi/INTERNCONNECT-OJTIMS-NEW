@@ -94,6 +94,8 @@ test('coverage includes uploads, evaluations, sync, passwords and bulk reviews; 
     }
     assert.equal(api.classify('/student/edit/1', 'PUT').mode, 'toast');
     assert.equal(api.classify('/login-user', 'POST').mode, 'none');
+    assert.equal(api.classify('/moa/duplicate-check', 'POST'), null);
+    assert.equal(api.classify('/coordinator/sync-users-guisis', 'POST'), null);
     assert.equal(api.classify('/dashboard', 'GET').read, true);
     for (const path of ['https://external.example/upload', '/chatbot/message', '/student/accept-terms', '/change_password/verify-current/1', '/reports/ai/ask', '/announcements/audience/professors', '/announcements/audience/preview', '/coordinator/retention/preview', '/coordinator/retention/dispose']) assert.equal(api.classify(path, 'POST'), null);
 });
@@ -137,6 +139,58 @@ test('fetch observation preserves the response and original errors', async () =>
     const failed = environment(); const error = new Error('offline'); failed.window.fetch = async () => { throw error; }; failed.run();
     await assert.rejects(failed.window.fetch('/uploadfile', { method: 'POST' }), received => received === error);
     failed.flush(50); assert.equal(failed.alerts[0].icon, 'error');
+});
+
+test('custom sync results are not replaced by generic AJAX feedback', () => {
+    for (const [type, success] of [['success', true], ['error', false]]) {
+        const page = environment(); page.run();
+        const xhr = new page.XHR();
+        xhr.open('POST', '/student/sync-guidance'); xhr.send('body');
+        page.window.Swal.fire({
+            html: '<h3>Detailed profile sync results</h3>',
+            customClass: { popup: 'sync-alert-popup ic-feedback-result-' + type },
+            showConfirmButton: true,
+        });
+        xhr.status = 200;
+        xhr.responseText = JSON.stringify({ success, message: 'Sync result' });
+        xhr.emit('loadend'); page.flush(50);
+        assert.equal(page.alerts.length, 1);
+        assert.match(page.alerts[0].html, /Detailed profile sync results/);
+        assert.equal(page.alerts[0].allowOutsideClick, false);
+        assert.equal(page.alerts[0].allowEscapeKey, false);
+    }
+});
+
+test('the actual sync alert helper retains its detailed result without a generic replacement', () => {
+    const page = environment(); page.run();
+    page.context.Swal = page.window.Swal;
+    vm.runInNewContext(fs.readFileSync('public/js/components/sync-alerts.js', 'utf8'), page.context);
+    const xhr = new page.XHR();
+    xhr.open('POST', '/student/sync-guidance'); xhr.send('body');
+    page.window.SyncAlert.success({
+        system: 'guisis', title: 'Sync Checked — No Changes',
+        subtitle: 'No profile values changed.',
+        syncedDetails: [{ label: 'Unchanged — Program', value: 'Official program' }],
+        confirmBtnText: 'Done & Refresh',
+    });
+    xhr.status = 200;
+    xhr.responseText = JSON.stringify({ success: true, message: 'No profile values changed.' });
+    xhr.emit('loadend'); page.flush(50);
+    assert.equal(page.alerts.length, 1);
+    assert.match(page.alerts[0].html, /Sync Checked/);
+    assert.match(page.alerts[0].html, /Official program/);
+    assert.match(page.alerts[0].confirmButtonText, /Done & Refresh/);
+    assert.equal(page.alerts[0].timer, undefined);
+});
+
+test('result modals wait for acknowledgement while toast timers remain unchanged', () => {
+    const page = environment(); page.run(); page.ready();
+    page.window.Swal.fire({ icon: 'success', title: 'Saved', timer: 100 });
+    assert.equal(page.alerts[0].timer, undefined);
+    assert.equal(page.alerts[0].timerProgressBar, false);
+    assert.equal(page.alerts[0].allowOutsideClick, false);
+    page.window.Swal.fire({ icon: 'success', title: 'Saved', toast: true, timer: 4500 });
+    assert.equal(page.alerts[1].timer, 4500);
 });
 
 test('legacy AJAX result dialog is reused instead of showing a second success', () => {

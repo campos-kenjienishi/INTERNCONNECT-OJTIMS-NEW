@@ -128,7 +128,7 @@ $(document).ready(function () {
     }
 
     var table = $('#companyTable').DataTable({
-        order: [[0, 'desc']],
+        order: [],
         paging: true,
         pageLength: 10,
         lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
@@ -144,53 +144,9 @@ $(document).ready(function () {
         ]
     });
 
-    $('.dataTables_length').append(
-        '<label class="status-filter-wrapper">Filter Status: ' +
-        '<select id="statusFilter" class="custom-status-filter">' +
-        '<option value="">All MOA</option>' +
-        '<option value="Active">Active MOA</option>' +
-        '<option value="Expiring Soon">Expiring Soon</option>' +
-        '<option value="Expired">Expired MOA</option>' +
-        '</select></label>'
-    );
 
-    $('#statusFilter').on('change', function () {
-        table.column(7).search(this.value).draw();
-    });
 });
 
-/* ── Dynamic end year ── */
-document.addEventListener('DOMContentLoaded', function () {
-    const startSel = document.getElementById('school_year_start');
-    const endSel = document.getElementById('school_year_end');
-    const courseSelect = document.getElementById('course');
-    const courseInput = document.getElementById('courseInput');
-    const selectedEndYear = endSel.dataset.selected || '';
-
-    if (courseSelect && courseInput) {
-        courseInput.value = courseSelect.value;
-        courseSelect.addEventListener('change', function () {
-            courseInput.value = courseSelect.value;
-        });
-    }
-
-    function updateEndYears() {
-        const sy = parseInt(startSel.value);
-        endSel.innerHTML = '<option value="">End Year</option>';
-        if (!isNaN(sy)) {
-            for (let y = sy + 1; y <= sy + 10; y++) {
-                const opt = document.createElement('option');
-                opt.value = y; opt.textContent = y;
-                if (String(y) === selectedEndYear) {
-                    opt.selected = true;
-                }
-                endSel.appendChild(opt);
-            }
-        }
-    }
-    updateEndYears();
-    startSel.addEventListener('change', updateEndYears);
-});
 
 /* ══════════════════════════════════════════════
     BUILD PRINT HTML — branded MOA layout
@@ -210,10 +166,9 @@ function buildPrintHTML() {
     const pageNum = 1;
     const pageCount = 1;
 
-    const sySelect = document.getElementById('school_year');
-    const syLabel = sySelect && sySelect.value ? sySelect.value : '—';
-    const semester = document.getElementById('semester') ? document.getElementById('semester').value : '';
-    const course = document.getElementById('course') ? document.getElementById('course').value : '—';
+    const status = document.getElementById('statusFilter')?.dataset.appliedStatus || '';
+    const statusLabel = ({ active: 'Active', expiring_soon: 'Expiring Soon', expired: 'Expired', unknown: 'Unknown' })[status] || 'All MOAs';
+    const course = document.getElementById('course')?.dataset.appliedCourse || 'All Programs';
 
     const rawCampus = window.__reportsConfig?.campusName || 'PUP Taguig Campus';
     const campusName = rawCampus.replace(/\bBranch\b/gi, 'Campus');
@@ -300,20 +255,14 @@ function buildPrintHTML() {
                 <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
                     <div style="display:flex; align-items:center; gap:4px; font-size:9.5px; color:#374151;">
                         <span style="width:5px; height:5px; background:#dc2626; border-radius:50%; display:inline-block; flex-shrink:0;"></span>
-                        <span style="color:#6b7280;">School Year:</span>
-                        <strong style="color:#111827;">${syLabel}</strong>
+                        <span style="color:#6b7280;">Status:</span>
+                        <strong style="color:#111827;">${statusLabel}</strong>
                     </div>
                     <div style="display:flex; align-items:center; gap:4px; font-size:9.5px; color:#374151;">
                         <span style="width:5px; height:5px; background:#dc2626; border-radius:50%; display:inline-block; flex-shrink:0;"></span>
                         <span style="color:#6b7280;">Program:</span>
                         <strong style="color:#111827;">${course}</strong>
                     </div>
-                    ${semester ? `
-                    <div style="display:flex; align-items:center; gap:4px; font-size:9.5px; color:#374151;">
-                        <span style="width:5px; height:5px; background:#dc2626; border-radius:50%; display:inline-block; flex-shrink:0;"></span>
-                        <span style="color:#6b7280;">Semester:</span>
-                        <strong style="color:#111827;">${semester}</strong>
-                    </div>` : ''}
                     <div style="display:flex; align-items:center; gap:4px; font-size:9.5px; color:#374151;">
                         <span style="width:5px; height:5px; background:#dc2626; border-radius:50%; display:inline-block; flex-shrink:0;"></span>
                         <span style="color:#6b7280;">Number of HTEs:</span>

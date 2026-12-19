@@ -102,6 +102,8 @@ Route::middleware(['auth.session.custom', 'role:1'])->group(function () {
     Route::post('/coordinator/transfer-role', [AuthController::class, 'transferCoordinatorRole'])->name('coordinator.transferRole');
     Route::put('/updateProfessor', [ProfessorController::class, 'update'])->name('updateProfessor');
     Route::get('/maintenance',[MaintenanceController::class,'maintenance']);
+    Route::get('/coordinator/ojt-completion', [\App\Http\Controllers\OjtLifecycleController::class, 'index'])->name('ojt-completion.index');
+    Route::post('/coordinator/ojt-completion', [\App\Http\Controllers\OjtLifecycleController::class, 'complete'])->name('ojt-completion.complete');
     Route::post('/coordinator/academic-periods', [\App\Http\Controllers\AcademicSettingsController::class, 'savePeriod'])->name('academic-periods.store');
     Route::post('/coordinator/retention/state', [\App\Http\Controllers\DataRetentionController::class, 'update'])->name('retention.update');
     Route::post('/coordinator/retention/preview', [\App\Http\Controllers\DataRetentionController::class, 'preview'])->name('retention.preview');
@@ -120,6 +122,7 @@ Route::middleware(['auth.session.custom', 'role:1'])->group(function () {
 
     Route::get('/MOA', [CompanyController::class,'companies']);
     Route::get('/MOA/assignable-students', [CompanyController::class, 'assignableStudents'])->name('moa.assignableStudents');
+    Route::post('/company/{id}/unlink-students', [MOAUploadController::class, 'unlinkStudents'])->name('moa.unlinkStudents');
     Route::put('/company/{id}', [CompanyController::class,'companyUpdate'])->middleware('upload.lock')->name('company.update');
     Route::post('/company/{id}/renew', [CompanyController::class, 'renewMoa'])->middleware('upload.lock')->name('company.renew');
     Route::post('/uploadMOA', [MOAUploadController::class,'uploadfile']);
@@ -264,6 +267,7 @@ Route::middleware(['auth.session.custom', 'role:0,1,2'])->group(function () {
             ->with('fail', 'The MOA upload link was reopened incorrectly. Please submit the notarized MOA from the form again if needed.');
     });
     Route::post('/companyCreate', [CompanyController::class,'companyCreate'])->middleware('upload.lock')->name('companyCreate');
+    Route::post('/moa/duplicate-check', [CompanyController::class, 'checkDuplicate'])->middleware('throttle:30,1')->name('moa.duplicateCheck');
     Route::get('/print-data/{company}', [MOAUploadController::class, 'printData'])->name('print-data');
     Route::get('/voucher/{company}', [CompanyController::class,'voucher'])->name('voucher');
     Route::post('/notify/{studentNum}', [StudentController::class, 'notify']);

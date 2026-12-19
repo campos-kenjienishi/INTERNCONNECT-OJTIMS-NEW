@@ -359,9 +359,7 @@
                         <div class="field-group">
                             <label class="field-label"><i class="fa fa-calendar-check"></i> Semester</label>
                             <select class="field-select" id="semester" name="semester">
-                                @if($isProfessorReport)
-                                    <option value="">All Semesters</option>
-                                @endif
+                                <option value="" @selected(($selectedSemester ?? '') === '')>All Semesters</option>
                                 <option value="1st Semester" {{ ($selectedSemester ?? request('semester') ?? '1st Semester') === '1st Semester' ? 'selected' : '' }}>1st Semester</option>
                                 <option value="2nd Semester" {{ ($selectedSemester ?? request('semester')) === '2nd Semester' ? 'selected' : '' }}>2nd Semester</option>
                                 <option value="Summer Term" {{ ($selectedSemester ?? request('semester')) === 'Summer Term' ? 'selected' : '' }}>Summer Term</option>

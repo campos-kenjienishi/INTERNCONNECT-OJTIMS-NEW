@@ -328,7 +328,7 @@
                 confirmButtonColor: cfg.confirmColor,
                 customClass: {
                     container: 'sync-alert-container',
-                    popup: 'sync-alert-popup'
+                    popup: 'sync-alert-popup ic-feedback-result-success'
                 },
                 buttonsStyling: true,
                 willOpen: function (popup) {
@@ -381,7 +381,7 @@
                 confirmButtonColor: '#ef4444',
                 customClass: {
                     container: 'sync-alert-container',
-                    popup: 'sync-alert-popup'
+                    popup: 'sync-alert-popup ic-feedback-result-error'
                 },
                 buttonsStyling: true,
                 willOpen: function (popup) {
@@ -428,7 +428,7 @@
                 confirmButtonColor: cfg.confirmColor,
                 customClass: {
                     container: 'sync-alert-container',
-                    popup: 'sync-alert-popup'
+                    popup: 'sync-alert-popup ic-feedback-result-error'
                 },
                 buttonsStyling: true,
                 willOpen: function (popup) {

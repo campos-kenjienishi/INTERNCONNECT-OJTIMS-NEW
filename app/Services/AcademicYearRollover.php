@@ -14,6 +14,12 @@ class AcademicYearRollover
         $links = [];
         $skippedClasses = 0;
         $skippedLinks = 0;
+        $lifecycleReady = app(OjtLifecycle::class)->ready();
+        $protectedClasses = 0;
+        $protectedLinks = 0;
+        $ongoingClassIds = $lifecycleReady ? DB::table('students')->where(function ($query) {
+            $query->whereNull('ojt_status')->orWhere('ojt_status', '!=', 'completed');
+        })->whereNotNull('class_id')->pluck('class_id')->all() : [];
         if (Schema::hasTable('classes')) {
             $columns = Schema::getColumnListing('classes');
             if (count(array_intersect(['school_year_start', 'school_year_end', 'archived_at'], $columns)) === 3) {
@@ -23,7 +29,11 @@ class AcademicYearRollover
                     if ($year === null) {
                         $skippedClasses++;
                     } elseif ($year < $targetYear) {
-                        $classes[] = (array) $row;
+                        if (!$lifecycleReady || in_array($row->id, $ongoingClassIds)) {
+                            $protectedClasses++;
+                        } else {
+                            $classes[] = (array) $row;
+                        }
                     }
                 }
             } else {
@@ -35,11 +45,15 @@ class AcademicYearRollover
                 && Schema::hasColumn('students', 'school_year_start') && Schema::hasColumn('students', 'school_year_end')) {
                 $query = DB::table('company_student as link')->join('students as student', 'student.id', '=', 'link.student_id')
                     ->join('companies as company', 'company.id', '=', 'link.company_id')
-                    ->select('link.*', 'student.school_year_start as student_year_start', 'student.school_year_end as student_year_end')
+                    ->select('link.*')
                     ->orderBy('link.id');
+                $query->addSelect($lifecycleReady
+                    ? ['student.ojt_period_start as student_year_start', 'student.ojt_period_end as student_year_end']
+                    : ['student.school_year_start as student_year_start', 'student.school_year_end as student_year_end']);
                 if (Schema::hasColumn('companies', 'school_year')) {
                     $query->addSelect('company.school_year as moa_school_year');
                 }
+                if ($lifecycleReady) $query->addSelect('student.ojt_status');
                 foreach ($query->lockForUpdate()->get() as $row) {
                     $year = $this->validYear($row->student_year_start, $row->student_year_end);
                     if ($year === null) {
@@ -60,6 +74,10 @@ class AcademicYearRollover
                             continue;
                         }
                     }
+                    if (!$lifecycleReady || $row->ojt_status !== 'completed') {
+                        $protectedLinks++;
+                        continue;
+                    }
                     $links[] = (array) $row;
                 }
             } else {
@@ -67,7 +85,8 @@ class AcademicYearRollover
             }
         }
         return ['classes' => $classes, 'links' => $links, 'skipped_classes' => $skippedClasses,
-            'skipped_links' => $skippedLinks, 'history_ready' => Schema::hasTable('academic_year_rollovers')];
+            'skipped_links' => $skippedLinks, 'history_ready' => Schema::hasTable('academic_year_rollovers'),
+            'lifecycle_ready' => $lifecycleReady, 'protected_classes' => $protectedClasses, 'protected_links' => $protectedLinks];
     }
 
     public function apply(array $impact, int $previousYear, int $targetYear, string $semester, ?int $actorId): void

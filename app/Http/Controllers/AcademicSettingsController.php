@@ -18,6 +18,7 @@ class AcademicSettingsController extends Controller
             'year_start' => ['required', 'integer', 'between:2000,2200'],
             'semester' => ['required', Rule::in(['1st Sem', '2nd Sem', 'Summer'])],
             'rollover_token' => ['nullable', 'string', 'max:64'],
+            'review_previous_year_records' => ['sometimes', 'accepted'],
         ]);
         $data['year_end'] = (int) $data['year_start'] + 1;
         $data['is_open'] = true;
@@ -32,14 +33,20 @@ class AcademicSettingsController extends Controller
                     || ($pending['previous_year'] ?? null) !== $previousPeriod->year_start
                     || ($pending['target_year'] ?? null) !== (int) $data['year_start']
                     || ($pending['target_semester'] ?? null) !== $data['semester']
+                    || ($pending['review_previous_year_records'] ?? false) !== $request->boolean('review_previous_year_records')
                     || ($pending['actor_id'] ?? null) !== $request->session()->get('loginId'))) {
                 return ['stale' => true];
             }
             $impact = null;
-            if ($previousPeriod && (int) $data['year_start'] > $previousPeriod->year_start) {
+            $reviewExistingYear = $request->boolean('review_previous_year_records') && $previousPeriod
+                && (int) $data['year_start'] === $previousPeriod->year_start && $data['semester'] === $previousPeriod->semester;
+            if ($request->boolean('review_previous_year_records') && !$reviewExistingYear) {
+                return ['stale' => true];
+            }
+            if ($previousPeriod && ((int) $data['year_start'] > $previousPeriod->year_start || $reviewExistingYear)) {
                 $impact = $rollover->preview((int) $data['year_start']);
-                if ($impact['classes'] || $impact['links'] || $impact['skipped_classes'] || $impact['skipped_links']) {
-                    $fingerprint = hash('sha256', json_encode([$previousPeriod->id, $previousPeriod->year_start, $data['year_start'], $data['semester'], $impact], JSON_THROW_ON_ERROR));
+                if ($impact['classes'] || $impact['links'] || $impact['skipped_classes'] || $impact['skipped_links'] || $impact['protected_classes'] || $impact['protected_links']) {
+                    $fingerprint = hash('sha256', json_encode([$previousPeriod->id, $previousPeriod->year_start, $data['year_start'], $data['semester'], $reviewExistingYear, $impact], JSON_THROW_ON_ERROR));
                     $confirmed = $request->boolean('rollover_confirmed') && isset($pending['token'], $pending['fingerprint'], $pending['expires_at'])
                         && $pending['expires_at'] >= now()->timestamp && $pending['fingerprint'] === $fingerprint
                         && hash_equals($pending['token'], (string) $request->input('rollover_token', ''));
@@ -47,11 +54,12 @@ class AcademicSettingsController extends Controller
                         $token = Str::random(40);
                         $request->session()->put('academic_rollover_pending', ['token' => $token, 'fingerprint' => $fingerprint, 'expires_at' => now()->addMinutes(10)->timestamp,
                             'previous_period_id' => $previousPeriod->id, 'previous_year' => $previousPeriod->year_start,
-                            'target_year' => (int) $data['year_start'], 'target_semester' => $data['semester'], 'actor_id' => $request->session()->get('loginId')]);
+                            'target_year' => (int) $data['year_start'], 'target_semester' => $data['semester'], 'review_previous_year_records' => $reviewExistingYear, 'actor_id' => $request->session()->get('loginId')]);
                         return ['preview' => ['year_start' => (int) $data['year_start'], 'semester' => $data['semester'], 'token' => $token,
-                            'previous_label' => $previous, 'review_changed' => $request->filled('rollover_token') || $request->boolean('rollover_confirmed'),
+                            'previous_label' => $previous, 'review_previous_year_records' => $reviewExistingYear, 'review_changed' => $request->filled('rollover_token') || $request->boolean('rollover_confirmed'),
                             'class_count' => count($impact['classes']), 'moa_count' => count($impact['links']),
-                            'skipped_classes' => $impact['skipped_classes'], 'skipped_links' => $impact['skipped_links'], 'history_ready' => $impact['history_ready']]];
+                            'skipped_classes' => $impact['skipped_classes'], 'skipped_links' => $impact['skipped_links'], 'history_ready' => $impact['history_ready'],
+                            'lifecycle_ready' => $impact['lifecycle_ready'], 'protected_classes' => $impact['protected_classes'], 'protected_links' => $impact['protected_links']]];
                     }
                     $rollover->apply($impact, $previousPeriod->year_start, (int) $data['year_start'], $data['semester'], $request->session()->get('loginId'));
                 }

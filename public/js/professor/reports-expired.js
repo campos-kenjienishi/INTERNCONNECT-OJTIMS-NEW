@@ -127,7 +127,7 @@
     $(document).ready(function () {
         var table = $('#companyTable').DataTable({
             // Default to newest records first
-            order: [[0, 'desc']], 
+            order: [],
             scrollX: true,
             autoWidth: false,
             columnDefs: [
@@ -137,21 +137,7 @@
             ]
         });
 
-        // Add the custom Status Filter right next to "Show entries"
-        $('.dataTables_length').append(
-            '<label class="status-filter-wrapper">Filter Status: ' +
-            '<select id="statusFilter" class="custom-status-filter">' +
-            '<option value="">All MOAs</option>' +
-            '<option value="Active">Active</option>' +
-            '<option value="Expiring Soon">Expiring Soon</option>' +
-            '<option value="Expired">Expired</option>' +
-            '</select></label>'
-        );
 
-        // When the user picks "Active" or "Expired", filter the table
-        $('#statusFilter').on('change', function() {
-            table.column(7).search(this.value).draw();
-        });
     });
 
     /* ── Dynamic end-year options ── */
@@ -169,10 +155,9 @@
         const pageNum          = 1;
         const pageCount        = 1;
 
-        const sySelect = document.getElementById('school_year');
-        const syLabel  = sySelect && sySelect.value ? sySelect.value : 'All School Years';
-        const semester = document.getElementById('semester') ? document.getElementById('semester').value : '';
-        const course   = document.getElementById('courseSelect') ? document.getElementById('courseSelect').value : '—';
+        const status = document.getElementById('statusFilter')?.dataset.appliedStatus || '';
+        const statusLabel = ({ active: 'Active', expiring_soon: 'Expiring Soon', expired: 'Expired', unknown: 'Unknown' })[status] || 'All MOAs';
+        const course = document.getElementById('courseSelect')?.dataset.appliedCourse || 'All Programs';
 
         const rawCampusName = window.professorMoaConfig?.campusName || 'PUP Taguig Campus';
         const campusName    = rawCampusName.replace(/\bBranch\b/gi, 'Campus');
@@ -259,20 +244,14 @@
                 <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
                     <div style="display:flex; align-items:center; gap:4px; font-size:9.5px; color:#374151;">
                         <span style="width:5px; height:5px; background:#dc2626; border-radius:50%; display:inline-block; flex-shrink:0;"></span>
-                        <span style="color:#6b7280;">School Year:</span>
-                        <strong style="color:#111827;">${syLabel}</strong>
+                        <span style="color:#6b7280;">Status:</span>
+                        <strong style="color:#111827;">${statusLabel}</strong>
                     </div>
                     <div style="display:flex; align-items:center; gap:4px; font-size:9.5px; color:#374151;">
                         <span style="width:5px; height:5px; background:#dc2626; border-radius:50%; display:inline-block; flex-shrink:0;"></span>
                         <span style="color:#6b7280;">Program:</span>
                         <strong style="color:#111827;">${course}</strong>
                     </div>
-                    ${semester ? `
-                    <div style="display:flex; align-items:center; gap:4px; font-size:9.5px; color:#374151;">
-                        <span style="width:5px; height:5px; background:#dc2626; border-radius:50%; display:inline-block; flex-shrink:0;"></span>
-                        <span style="color:#6b7280;">Semester:</span>
-                        <strong style="color:#111827;">${semester}</strong>
-                    </div>` : ''}
                     <div style="display:flex; align-items:center; gap:4px; font-size:9.5px; color:#374151;">
                         <span style="width:5px; height:5px; background:#dc2626; border-radius:50%; display:inline-block; flex-shrink:0;"></span>
                         <span style="color:#6b7280;">Number of HTEs:</span>

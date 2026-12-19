@@ -577,9 +577,14 @@ public function StuList()
         $user = User::where('id', '=', Session::get('loginId'))->first();
     }
 
-    // Fetch active students (created in last 6 months or active in last 90 days)
-    $allStudents = User::where('role', 0)->get();
-    $students = $allStudents->filter(fn ($s) => $s->isStudentActive(90));
+    $filters = request()->validate(['ojt_status' => ['nullable', 'in:ongoing,completed,all']]);
+    $selectedOjtStatus = $filters['ojt_status'] ?? 'ongoing';
+    $ojtLifecycleReady = app(\App\Services\OjtLifecycle::class)->ready();
+    $allStudents = User::where('role', 0)->with('studentInfo')->get();
+    $students = $ojtLifecycleReady
+        ? $allStudents->filter(fn ($student) => $selectedOjtStatus === 'all'
+            || ($student->studentInfo?->ojt_status ?? 'ongoing') === $selectedOjtStatus)
+        : $allStudents->filter(fn ($student) => $student->isStudentActive(90));
     $studentData = [];
     
     // Initialize subject data array outside the loop
@@ -653,7 +658,7 @@ public function StuList()
         ];
     }
 
-    return view('ojtCoordinator.students', compact('studentData', 'user', 'subjectData', 'course'));
+    return view('ojtCoordinator.students', compact('studentData', 'user', 'subjectData', 'course', 'selectedOjtStatus', 'ojtLifecycleReady'));
 }
 
 
