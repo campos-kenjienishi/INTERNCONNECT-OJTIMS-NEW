@@ -18,7 +18,7 @@ class AcademicYearRollover
         $protectedClasses = 0;
         $protectedLinks = 0;
         $ongoingClassIds = $lifecycleReady ? DB::table('students')->where(function ($query) {
-            $query->whereNull('ojt_status')->orWhere('ojt_status', '!=', 'completed');
+            $query->whereNull('ojt_status')->orWhereNotIn('ojt_status', ['completed', 'legacy_inactive']);
         })->whereNotNull('class_id')->pluck('class_id')->all() : [];
         if (Schema::hasTable('classes')) {
             $columns = Schema::getColumnListing('classes');
@@ -55,6 +55,10 @@ class AcademicYearRollover
                 }
                 if ($lifecycleReady) $query->addSelect('student.ojt_status');
                 foreach ($query->lockForUpdate()->get() as $row) {
+                    if ($lifecycleReady && $row->ojt_status === 'legacy_inactive') {
+                        $links[] = (array) $row;
+                        continue;
+                    }
                     $year = $this->validYear($row->student_year_start, $row->student_year_end);
                     if ($year === null) {
                         $skippedLinks++;

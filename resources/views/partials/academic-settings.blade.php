@@ -31,11 +31,11 @@
                     <div class="academic-impact-card">
                         <i class="fa fa-unlink" aria-hidden="true"></i>
                         <strong>{{ $rollover['moa_count'] }}</strong><span>MOA links to remove</span>
-                        <small>Prior-year associations only. Documents and submissions remain.</small>
+                        <small>Confirmed legacy students and eligible prior-year completed students. Documents and submissions remain.</small>
                     </div>
                 </div>
-                <p class="academic-preserved"><i class="fa fa-check-circle" aria-hidden="true"></i> Current/future-year associations and links to current/future-year MOAs stay unchanged.</p>
-                <p class="academic-preserved"><i class="fa fa-user-shield" aria-hidden="true"></i> {{ $rollover['protected_classes'] ?? 0 }} class(es) and {{ $rollover['protected_links'] ?? 0 }} MOA link(s) are protected because OJT is still ongoing or completion has not been confirmed.</p>
+                <p class="academic-preserved"><i class="fa fa-check-circle" aria-hidden="true"></i> Confirmed Legacy Inactive students can be unlinked even if sync changed their recorded year or the MOA is current. Other current/future-year associations stay unchanged.</p>
+                <p class="academic-preserved"><i class="fa fa-user-shield" aria-hidden="true"></i> {{ $rollover['protected_classes'] ?? 0 }} class(es) and {{ $rollover['protected_links'] ?? 0 }} MOA link(s) are protected because students are still ongoing or have not been confirmed as completed or Legacy Inactive.</p>
                 @if(!($rollover['lifecycle_ready'] ?? false))
                     <p class="academic-skipped">Apply the OJT lifecycle migration before any older class or MOA-link cleanup. Until then, these records remain protected.</p>
                 @endif
@@ -88,13 +88,6 @@
                     <button class="btn btn-success academic-button" type="submit"><i class="fa fa-save" aria-hidden="true"></i> Save Settings</button>
                 </div>
             </form>
-            <div class="academic-cleanup-form">
-                <div class="academic-cleanup-content"><span class="academic-cleanup-icon"><i class="fa fa-user-check" aria-hidden="true"></i></span><div><h3>OJT completion review</h3><p>A new semester does not mean OJT is finished. Review prior-period students with approved COCs before marking their OJT completed. Login access is kept.</p></div></div>
-                <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-outline-secondary academic-button academic-button-review" href="{{ route('ojt-completion.index') }}">Review OJT Completion</a>
-                    <a class="btn btn-outline-secondary academic-button academic-button-review" href="{{ route('ojt-completion.index', ['review' => 'legacy']) }}">Review Legacy Students</a>
-                </div>
-            </div>
             @if($academicPeriod)
                 <form method="POST" action="{{ route('academic-periods.store') }}" class="academic-settings-form academic-cleanup-form">
                     @csrf
