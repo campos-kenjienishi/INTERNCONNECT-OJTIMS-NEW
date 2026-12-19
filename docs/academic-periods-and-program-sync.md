@@ -65,6 +65,16 @@ Confirmation revalidates the period, students, and eligibility under a transacti
 
 The coordinator Students page defaults to ongoing OJT and offers **Completed** and **All OJT Records** filters. Recent account activity is displayed separately. Completed students retain their pre-existing account access and can still view/download records; signing in does not return them to the ongoing list.
 
+### One-time legacy student classification
+
+The first full start-to-end workflow cohort is **2026–2027 / 2nd Sem**, configured in `config/ojt.php`. This is a fixed adoption cutoff, not the moving default academic period in Maintenance. Later semester/year changes must not reclassify new-workflow students as legacy.
+
+Use **Maintenance → Review Legacy Students** for older users who predate the COC workflow. Only ongoing records whose saved OJT period is strictly earlier than the fixed cutoff are eligible. Current/future and unknown cohorts are not changed. The coordinator explicitly selects verified old, no-longer-ongoing records, supplies a review note, and confirms. A COC upload is not required because **Legacy Inactive** is a historical classification, not proof of OJT completion.
+
+The operation revalidates every selected student under a transaction, logs the actor/reason/cohort/status change, and rolls back all selections if any are ineligible or an audit fails. Account approval, UUIDs, login/activity fields, completion metadata, MOA links, class membership, and documents stay unchanged. Login or profile sync never resets this classification. Legacy records are available through **Legacy Inactive** or **All OJT Records**, but excluded from the default ongoing list. Automatic rollover cleanup still preserves their links/classes because they were not marked completed.
+
+This option needs no additional schema migration after the OJT lifecycle migration. It does not change production records until the coordinator submits the review. Existing records whose OJT snapshot was already overwritten before migration must be verified separately rather than inferred from login dates or student-number prefixes.
+
 ### Coordinator GuiSIS sync
 
 The coordinator Students page no longer offers the separate IDP UUID sync action. **Sync GuiSIS** calls the same `StudentGuidanceSync` service as the student's Account Information page. It uses fresh student-number lookups and the same UUID identity check, official-program resolver, year/section handling, demographic endpoints, Maintenance defaults, and per-student transaction/audit behavior. It never falls back to names/emails, overwrites student numbers/UUIDs, creates missing student profiles, or transfers class membership.

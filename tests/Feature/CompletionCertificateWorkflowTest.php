@@ -150,6 +150,29 @@ class CompletionCertificateWorkflowTest extends TestCase
         $this->assertEqualsCanonicalizing(['2025-2026', '2026-2027'], $view->getData()['schoolYears']->all());
     }
 
+    public function test_review_portals_render_labeled_filter_fields(): void
+    {
+        foreach (['professor' => 2, 'coordinator' => 3] as $portal => $userId) {
+            Session::put('loginId', $userId);
+            $request = Request::create("/{$portal}/completion-certificates", 'GET');
+            $method = $portal.'Index';
+            $html = $this->controller()->{$method}($request)
+                ->with('errors', new \Illuminate\Support\ViewErrorBag())
+                ->render();
+            $document = new \DOMDocument();
+            @$document->loadHTML($html);
+            $xpath = new \DOMXPath($document);
+
+            $this->assertSame(1, $xpath->query('//form[@class="review-filters"]')->length);
+            foreach (['search', 'program', 'school-year', 'status', 'per-page'] as $field) {
+                $identifier = 'certificate-'.$field;
+                $this->assertSame(1, $xpath->query('//label[@for="'.$identifier.'"]')->length);
+                $this->assertSame(1, $xpath->query('//*[@id="'.$identifier.'"]')->length);
+            }
+            $this->assertSame(5, $xpath->query('//form[@class="review-filters"]/div[contains(@class,"review-filter-field")]')->length);
+        }
+    }
+
     public function test_student_certificate_history_is_paginated(): void
     {
         foreach (range(2, 7) as $version) {

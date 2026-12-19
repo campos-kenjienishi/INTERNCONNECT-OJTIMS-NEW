@@ -577,7 +577,7 @@ public function StuList()
         $user = User::where('id', '=', Session::get('loginId'))->first();
     }
 
-    $filters = request()->validate(['ojt_status' => ['nullable', 'in:ongoing,completed,all']]);
+    $filters = request()->validate(['ojt_status' => ['nullable', 'in:ongoing,completed,legacy_inactive,all']]);
     $selectedOjtStatus = $filters['ojt_status'] ?? 'ongoing';
     $ojtLifecycleReady = app(\App\Services\OjtLifecycle::class)->ready();
     $allStudents = User::where('role', 0)->with('studentInfo')->get();

@@ -11,6 +11,29 @@ use Illuminate\Support\Facades\Schema;
 
 class OjtLifecycle
 {
+    public function firstWorkflowPeriod(): AcademicPeriod
+    {
+        return new AcademicPeriod(config('ojt.first_full_workflow_period', [
+            'year_start' => 2026, 'year_end' => 2027, 'semester' => '2nd Sem',
+        ]));
+    }
+
+    public function legacyCutoffSignature(): string
+    {
+        $period = $this->firstWorkflowPeriod();
+        return $period->year_start . '-' . $period->year_end . '|' . $period->semester;
+    }
+
+    public function legacyReview(Student $student): array
+    {
+        if ($student->ojt_status !== Student::OJT_ONGOING) return ['eligible' => false, 'reason' => 'Only ongoing records can be classified as legacy inactive.'];
+        if (!$student->user || (int) $student->user->role !== 0) return ['eligible' => false, 'reason' => 'Student account is unavailable.'];
+        if (!$this->beforePeriod($student, $this->firstWorkflowPeriod())) {
+            return ['eligible' => false, 'reason' => 'New-workflow batch, future cohort, or unknown OJT period. Do not mark legacy inactive.'];
+        }
+        return ['eligible' => true, 'reason' => 'Recorded OJT period is before the first full-workflow batch. Confirm this is an old, no-longer-ongoing record. This does not certify OJT completion.'];
+    }
+
     public function ready(): bool
     {
         return Schema::hasColumns('students', ['ojt_status', 'ojt_period_start', 'ojt_period_end', 'ojt_semester', 'ojt_completed_at', 'ojt_completed_by']);

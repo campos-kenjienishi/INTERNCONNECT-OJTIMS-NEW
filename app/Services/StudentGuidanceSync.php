@@ -94,6 +94,14 @@ class StudentGuidanceSync
                 ? AcademicPeriod::where('is_default', true)->where('is_open', true)->lockForUpdate()->get() : collect();
             $period = $periods->count() === 1 ? $periods->first() : null;
             if ($period && $period->year_start >= 2000 && $period->year_start <= 2200 && $period->year_end === $period->year_start + 1 && in_array($period->semester, ['1st Sem', '2nd Sem', 'Summer'], true)) {
+                if (Schema::hasColumns('students', ['ojt_period_start', 'ojt_period_end', 'ojt_semester'])
+                    && !$student->ojt_period_start && !$student->ojt_period_end
+                    && (int) $student->school_year_start >= 2000
+                    && (int) $student->school_year_end === (int) $student->school_year_start + 1) {
+                    $student->ojt_period_start = $student->school_year_start;
+                    $student->ojt_period_end = $student->school_year_end;
+                    $student->ojt_semester = $student->semester;
+                }
                 $student->school_year_start = $period->year_start;
                 $student->school_year_end = $period->year_end;
                 $student->semester = $period->semester;

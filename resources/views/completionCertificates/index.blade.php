@@ -257,11 +257,26 @@
                 <div class="coc-card-header review-header">
                     <div><h3>Certificate Submissions</h3><p>{{ $records->total() }} current student submission{{ $records->total() === 1 ? '' : 's' }}</p></div>
                     <form method="GET" class="review-filters">
-                        <input type="search" name="search" value="{{ request('search') }}" placeholder="Search student, number, or program">
-                        <select name="program" onchange="this.form.submit()"><option value="">All programs</option>@foreach($programs as $program)<option value="{{ $program }}" @selected(request('program') === $program)>{{ $program }}</option>@endforeach</select>
-                        <select name="school_year" onchange="this.form.submit()"><option value="">All school years</option>@foreach($schoolYears as $schoolYear)<option value="{{ $schoolYear }}" @selected(request('school_year') === $schoolYear)>{{ str_replace('-', ' - ', $schoolYear) }}</option>@endforeach</select>
-                        <select name="status" onchange="this.form.submit()"><option value="">All statuses</option>@foreach($statuses as $value => $label)<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>@endforeach</select>
-                        <select name="per_page" aria-label="Entries per page" onchange="this.form.submit()">@foreach([10, 25, 50] as $size)<option value="{{ $size }}" @selected((int) request('per_page', 10) === $size)>{{ $size }} entries</option>@endforeach</select>
+                        <div class="review-filter-field review-filter-search">
+                            <label for="certificate-search">Search students</label>
+                            <input id="certificate-search" type="search" name="search" value="{{ request('search') }}" placeholder="Student name, number, or program">
+                        </div>
+                        <div class="review-filter-field">
+                            <label for="certificate-program">Program</label>
+                            <select id="certificate-program" name="program" onchange="this.form.submit()"><option value="">All programs</option>@foreach($programs as $program)<option value="{{ $program }}" @selected(request('program') === $program)>{{ $program }}</option>@endforeach</select>
+                        </div>
+                        <div class="review-filter-field">
+                            <label for="certificate-school-year">School year</label>
+                            <select id="certificate-school-year" name="school_year" onchange="this.form.submit()"><option value="">All school years</option>@foreach($schoolYears as $schoolYear)<option value="{{ $schoolYear }}" @selected(request('school_year') === $schoolYear)>{{ str_replace('-', ' - ', $schoolYear) }}</option>@endforeach</select>
+                        </div>
+                        <div class="review-filter-field">
+                            <label for="certificate-status">Status</label>
+                            <select id="certificate-status" name="status" onchange="this.form.submit()"><option value="">All statuses</option>@foreach($statuses as $value => $label)<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>@endforeach</select>
+                        </div>
+                        <div class="review-filter-field">
+                            <label for="certificate-per-page">Entries per page</label>
+                            <select id="certificate-per-page" name="per_page" onchange="this.form.submit()">@foreach([10, 25, 50] as $size)<option value="{{ $size }}" @selected((int) request('per_page', 10) === $size)>{{ $size }} entries</option>@endforeach</select>
+                        </div>
                         <button class="coc-btn secondary" type="submit"><i class="fa fa-search"></i> Search</button>
                     </form>
                 </div>

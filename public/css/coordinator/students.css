@@ -465,6 +465,95 @@
             color: #ff6b6b;
         }
 
+        .table-card-header.student-list-header {
+            display: block;
+        }
+
+        .student-list-header .student-list-filters {
+            display: grid;
+            grid-template-columns: minmax(230px, 1fr) minmax(240px, 1.5fr) minmax(190px, 1fr) auto;
+            align-items: end;
+            gap: 16px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .student-list-filters .table-inline-filter {
+            min-width: 0;
+            margin: 0;
+            gap: 7px;
+        }
+
+        .student-status-controls {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .student-list-filters .table-inline-filter-select {
+            width: 100%;
+            min-width: 0;
+            height: 44px;
+            font-family: inherit;
+            font-size: 13px;
+            border-radius: 10px;
+        }
+
+        .student-status-controls .table-inline-filter-select {
+            flex: 1;
+        }
+
+        .student-list-filters .student-status-apply {
+            flex: 0 0 auto;
+            box-sizing: border-box;
+            height: 44px !important;
+            min-height: 44px !important;
+            padding: 10px 16px !important;
+            margin: 0;
+            border: 1px solid #991b1b;
+            border-radius: 10px;
+            background: #991b1b;
+            color: #fff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        .student-list-filters .student-status-apply:hover {
+            background: #7f1d1d;
+            border-color: #7f1d1d;
+        }
+
+        .student-status-apply:focus-visible {
+            outline: 3px solid #eab308;
+            outline-offset: 3px;
+        }
+
+        .student-list-filters .student-count-badge {
+            justify-content: center;
+            align-self: end;
+            min-height: 44px;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 1200px) {
+            .student-list-header .student-list-filters {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .student-list-filters .student-count-badge {
+                justify-self: start;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .student-list-header .student-list-filters {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 14px;
+            }
+        }
+
         .table-inline-filter {
             display: flex; flex-direction: column; gap: 4px;
             min-width: 190px;
