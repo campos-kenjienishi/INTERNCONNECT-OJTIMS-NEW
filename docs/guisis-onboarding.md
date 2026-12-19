@@ -32,17 +32,21 @@ Legacy GET `/registration` and POST `/register-user` now redirect to IdP sign-in
 
 Student Account Information is read-only for all students. The page identifies GuiSIS as the information source, links to GuiSIS for corrections, and retains the existing server-side GuiSIS synchronization action. Direct requests to the student profile-edit endpoint return HTTP 403, including attempts to change another student's record. The password modal remains independent of the disabled profile fields; students can change only their own local password after current-password verification. OJT placement/company details and class workflows are separate and remain unchanged.
 
-Existing synchronization source rules are preserved: a populated program/course is retained from InternConnect's official PUPTAS-backed list rather than overwritten with GuiSIS free text. The read-only notice does not mean every academic field is independently verified by GuiSIS.
+Programs from GuiSIS are smart-matched to InternConnect's official PUPTAS-backed list using official codes, confirmed aliases, and equivalent wording/formatting without guessing between majors. A student sync can correct a populated program when it has an unambiguous official match and no class is assigned; unresolved and class-conflicting values are retained and explained. The same sync applies the coordinator's single open default academic year/semester from InternConnect Maintenance, not GuiSIS, without transferring class assignments. See [academic-periods-and-program-sync.md](academic-periods-and-program-sync.md) for deployment, mappings, and history safeguards.
 
 `php artisan test tests/Feature/StudentProfileReadOnlyTest.php`
 
 ## Onboarding validation
 
-Onboarding has three steps: personal information, academic information, and **Review & Confirm**. The review shows every onboarding field and highlights the full program/major. Students can return to edit academic details without losing their choices; returning to review refreshes the summary and clears confirmation. They must check the accuracy checkbox before the browser submits registration. Enter on earlier steps opens review rather than creating the account. This is a client-side review safeguard, not a replacement for the existing server-side identity and field validation.
+Onboarding has three steps: personal information, academic information, and **Review & Confirm**. The review shows every onboarding field and highlights the full program/major. Students can return to edit academic details without losing their choices; returning to review refreshes the summary and clears confirmation. They must check the accuracy checkbox before the browser submits registration, and the server also requires accepted confirmation. Enter on earlier steps opens review rather than creating the account. Review navigation is a client-side safeguard, not a replacement for server-side identity and field validation.
 
 The program selector starts with an empty placeholder unless GuiSIS matches an official program or a previous submission supplied a selection. It no longer silently selects the first program when the GuiSIS value is missing or unmatched. Personal information remains read-only, and professor/class selection remains deferred.
 
 The review is split into two shorter pages: personal details and student number first, then academic details and final confirmation. Only the second review page has the registration button. Enter on the first review page advances to the second without submitting. Switching review pages clears the accuracy checkbox.
+
+All student-entered academic fields have a required asterisk. The server requires student number, program, an allowed semester, academic-year start/end, year and section, and accepted review confirmation before account creation. Middle name is explicitly optional for students without one; IdP personal details remain read-only, and professor/class selection is still deferred.
+
+School year and semester are suggested from **Maintenance → School Year & Semester**, but both remain editable in onboarding. Students can correct an outdated suggestion or enter their own valid values when the coordinator has not saved settings yet. Their explicit choices survive review and validation retries and are saved to their own profile without changing Maintenance defaults. Later profile sync still applies the coordinator's current settings as described in the academic-period guide.
 
 `php artisan test tests/Feature/OnboardingIirTest.php`
 

@@ -33,6 +33,7 @@
     }
 
     function validateAcademicInformation() {
+        updateAcademicYear();
         const fields = document.querySelectorAll('#step2 [required]');
         for (const field of fields) {
             if (field.checkValidity()) continue;
@@ -45,6 +46,13 @@
             return false;
         }
         return true;
+    }
+
+    function updateAcademicYear() {
+        const form = document.getElementById('onboardForm');
+        const start = form.elements.namedItem('academic_year_start').value;
+        const year = Number(start);
+        form.elements.namedItem('academic_year_end').value = start && Number.isInteger(year) ? String(year + 1) : '';
     }
 
     function goToReview() {
@@ -97,36 +105,14 @@
             }
             document.getElementById('complete-registration').disabled = true;
         });
-        $('#academic_year_start').on('change', function() {
-            const startYear = Number(this.value);
-            const endYear = startYear ? String(startYear + 1) : '';
-            $('#academic_year_end').val(endYear);
-            $('#academic_year_end_display').val(endYear);
-            if ($.fn.select2) $('#academic_year_end_display').trigger('change.select2');
-        });
+        $('#academic_year_start').on('input change', updateAcademicYear);
+        updateAcademicYear();
         if ($.fn.select2) {
             $('select[name="course"]').select2({
                 placeholder: 'Select Program...',
                 width: '100%'
             });
-            $('select[name="semester"]').select2({
-                placeholder: 'Select Semester...',
-                allowClear: true,
-                minimumResultsForSearch: Infinity,
-                width: '100%'
-            });
-            $('select[name="academic_year_start"]').select2({
-                placeholder: 'Start Year',
-                allowClear: true,
-                minimumResultsForSearch: Infinity,
-                width: '100%'
-            });
-            $('#academic_year_end_display').select2({
-                placeholder: 'End Year',
-                minimumResultsForSearch: Infinity,
-                width: '100%',
-                disabled: true
-            });
+            $('#onboarding-semester').select2({ placeholder: 'Choose a semester', minimumResultsForSearch: Infinity, width: '100%' });
 
             // Set search input placeholder when dropdown opens
             $(document).on('select2:open', function(e) {

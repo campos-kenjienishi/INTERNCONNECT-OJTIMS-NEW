@@ -212,6 +212,7 @@
         </div>
 
         <!-- Courses Table Card -->
+        @include('partials.academic-settings')
         <div class="table-card">
             <div class="table-card-header">
                 <div class="table-card-header-left">

@@ -680,7 +680,8 @@ public function companyUpdate(Request $request, $id)
         return back()->with('fail', 'MOA record not found.');
     }
 
-    if ($data->role == 0 && $company->uploader_name !== $data->full_name) {
+    if ($data->role == 0 && ($company->uploader_name !== $data->full_name
+        || !$company->students()->where('students.user_id', $data->id)->exists())) {
         return back()->with('fail', 'You do not have permission to update this MOA.');
     }
 

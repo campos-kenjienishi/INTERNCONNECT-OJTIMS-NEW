@@ -51,6 +51,7 @@ class StudentProfessorSelectionTest extends TestCase
             $table->id();
             $table->string('adviser_name');
             $table->string('course');
+            $table->timestamp('archived_at')->nullable();
             $table->timestamps();
         });
         Schema::create('courses', function (Blueprint $table) {
@@ -85,6 +86,14 @@ class StudentProfessorSelectionTest extends TestCase
         $this->get('/student/class')->assertOk()->assertSee('Your account is ready.')
             ->assertSee('No professors are listed yet.');
         $this->assertDatabaseHas('students', ['id' => 10, 'adviser_name' => null, 'class_id' => null]);
+    }
+
+    public function test_professor_selection_cannot_assign_a_student_to_an_archived_class(): void
+    {
+        DB::table('professors')->insert(['full_name' => 'Confirmed Professor']);
+        DB::table('classes')->insert(['id' => 40, 'adviser_name' => 'Confirmed Professor', 'course' => 'BSIT', 'archived_at' => now(), 'created_at' => now()]);
+        $this->from('/student/class')->put('/student/update-professor', ['adviser_name' => 'Confirmed Professor'])->assertRedirect();
+        $this->assertDatabaseHas('students', ['user_id' => 1, 'adviser_name' => 'Confirmed Professor', 'class_id' => null]);
     }
 
     public function test_student_can_choose_a_professor_when_the_list_is_ready(): void

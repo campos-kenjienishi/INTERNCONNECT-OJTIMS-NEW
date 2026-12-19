@@ -1,0 +1,46 @@
+.academic-settings { --academic-border:#e5e7eb; --academic-muted:#64748b; --academic-soft:#f8fafc; margin-bottom:24px; }
+.academic-settings .table-card-body { padding:28px 30px; }
+.academic-settings .table-card-header { flex-wrap:wrap; gap:16px; }
+.academic-settings .table-card-header-left { min-width:0; }
+.academic-settings .table-card-header p { color:var(--academic-muted); }
+.academic-settings h3 { font-size:16px; font-weight:700; margin:0 0 8px; }
+.academic-section-heading p, .academic-empty-state p { color:var(--academic-muted); font-size:13px; line-height:1.6; margin:0; }
+.academic-settings-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 24px; margin:0; }
+.academic-settings-field { display:flex; flex-direction:column; gap:9px; min-width:0; }
+.academic-settings-field > label { font-size:13px; font-weight:600; margin:0; }
+.academic-settings-field .form-control { width:100%; min-width:0; min-height:46px; margin:0; border:1px solid var(--academic-border); border-radius:10px; padding:11px 14px; font-size:13px; }
+.academic-settings-field small { color:var(--academic-muted); font-size:12px; }
+.academic-year-inputs { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:12px; align-items:center; }
+.academic-form-footer > small { color:var(--academic-muted); font-size:12px; line-height:1.6; }
+.academic-rollover-preview { border:1px solid #f5c56c; border-radius:12px; background:#fffbeb; padding:22px; margin-bottom:24px; }
+.academic-rollover-preview p, .academic-rollover-preview li { font-size:13px; line-height:1.7; }
+.academic-rollover-confirm { display:grid; gap:18px; margin-top:18px; }
+.academic-rollover-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:12px; }
+html.dark-mode .academic-rollover-preview { background:#302719; border-color:#866531; }
+.academic-settings-field .voice-mic-host { display:block !important; width:100% !important; min-width:0; }
+.academic-form-footer { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:24px; padding-top:18px; border-top:1px solid var(--academic-border); }
+.academic-settings-flags { display:grid; gap:12px; }
+.academic-settings .academic-settings-checkbox { display:flex; flex-direction:row !important; align-items:flex-start; gap:10px; margin:0; font-size:13px; line-height:1.5; font-weight:400; text-align:left; cursor:pointer; }
+.academic-settings-checkbox input { flex:0 0 17px; width:17px; height:17px; margin-top:2px; accent-color:#a71919; }
+.academic-form-footer > button { flex-shrink:0; min-height:44px; border-radius:10px; font-size:13px; padding:10px 20px; }
+.academic-period-list { margin-top:28px; }
+.academic-period-list details { border:1px solid var(--academic-border); border-radius:12px; padding:18px; margin-top:12px; }
+.academic-period-list summary { cursor:pointer; font-size:14px; font-weight:600; line-height:1.8; }
+.academic-status { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:6px 10px; font-size:11px; line-height:1.4; font-weight:600; white-space:nowrap; }
+.academic-status.is-matched { color:#166534; background:#dcfce7; }
+.academic-status.needs-review { color:#854d0e; background:#fef3c7; }
+.academic-status.is-default { color:#1d4ed8; background:#dbeafe; }
+.academic-empty-state { display:flex; align-items:flex-start; gap:14px; margin-top:14px; padding:20px; background:var(--academic-soft); border:1px dashed var(--academic-border); border-radius:12px; }
+.academic-empty-state > i { color:#b91c1c; font-size:22px; margin-top:3px; }
+.academic-empty-state strong { display:block; margin-bottom:5px; font-size:13px; }
+html.dark-mode .academic-settings { --academic-border:#374151; --academic-muted:#b4becd; --academic-soft:#191e27; }
+html.dark-mode .academic-settings .form-control { background:#20252d; color:#f5f5f5; border-color:#495161; color-scheme:dark; }
+html.dark-mode .academic-status.is-matched { background:#173d29; color:#86efac; }
+html.dark-mode .academic-status.needs-review { background:#422d12; color:#fde68a; }
+html.dark-mode .academic-status.is-default { background:#1e3155; color:#bfdbfe; }
+@media (max-width:768px) {
+    .academic-settings .table-card-body { padding:20px; }
+    .academic-settings-form { grid-template-columns:minmax(0,1fr); }
+    .academic-form-footer { align-items:stretch; flex-direction:column; gap:18px; }
+    .academic-form-footer > button { width:100%; }
+}
