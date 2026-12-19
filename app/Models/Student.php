@@ -14,6 +14,16 @@ class Student extends Model
 
     public const OJT_ONGOING = 'ongoing';
     public const OJT_COMPLETED = 'completed';
+    public const OJT_LEGACY_INACTIVE = 'legacy_inactive';
+
+    public function ojtStatusLabel(): string
+    {
+        return match ($this->ojt_status) {
+            self::OJT_COMPLETED => 'OJT Completed',
+            self::OJT_LEGACY_INACTIVE => 'Legacy Inactive',
+            default => 'OJT Ongoing',
+        };
+    }
 
     protected $casts = [
         'ojt_period_start' => 'integer',

@@ -104,6 +104,7 @@ Route::middleware(['auth.session.custom', 'role:1'])->group(function () {
     Route::get('/maintenance',[MaintenanceController::class,'maintenance']);
     Route::get('/coordinator/ojt-completion', [\App\Http\Controllers\OjtLifecycleController::class, 'index'])->name('ojt-completion.index');
     Route::post('/coordinator/ojt-completion', [\App\Http\Controllers\OjtLifecycleController::class, 'complete'])->name('ojt-completion.complete');
+    Route::post('/coordinator/ojt-legacy-inactive', [\App\Http\Controllers\OjtLifecycleController::class, 'deactivateLegacy'])->name('ojt-completion.legacyInactive');
     Route::post('/coordinator/academic-periods', [\App\Http\Controllers\AcademicSettingsController::class, 'savePeriod'])->name('academic-periods.store');
     Route::post('/coordinator/retention/state', [\App\Http\Controllers\DataRetentionController::class, 'update'])->name('retention.update');
     Route::post('/coordinator/retention/preview', [\App\Http\Controllers\DataRetentionController::class, 'preview'])->name('retention.preview');

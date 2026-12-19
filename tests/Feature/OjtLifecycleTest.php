@@ -101,6 +101,98 @@ class OjtLifecycleTest extends TestCase
         ], $extra));
     }
 
+    private function legacyInactive(array $studentIds = [10, 11], array $extra = [])
+    {
+        return $this->withCredentials()->post('/coordinator/ojt-legacy-inactive', array_merge([
+            'student_ids' => $studentIds, 'confirmed' => 1,
+            'reason' => 'Verified old students from before the first full-workflow intake.',
+            'cutoff_signature' => app(OjtLifecycle::class)->legacyCutoffSignature(),
+        ], $extra));
+    }
+
+    public function test_legacy_review_requires_confirmation_but_not_a_coc_or_completion_claim(): void
+    {
+        $this->legacyInactive([10, 11], ['confirmed' => 0])->assertSessionHasErrors('confirmed');
+        $this->assertDatabaseHas('students', ['id' => 11, 'ojt_status' => 'ongoing']);
+        $this->legacyInactive()->assertRedirect(route('ojt-completion.index', ['review' => 'legacy']));
+        foreach ([10, 11] as $studentId) {
+            $this->assertDatabaseHas('students', ['id' => $studentId, 'ojt_status' => 'legacy_inactive', 'ojt_completed_at' => null, 'ojt_completed_by' => null, 'class_id' => 27]);
+        }
+        $this->assertDatabaseHas('users', ['id' => 2, 'status' => 1]);
+        $this->assertDatabaseHas('users', ['id' => 3, 'status' => 1]);
+        $this->assertDatabaseCount('company_student', 2);
+        $this->assertDatabaseHas('completion_certificates', ['student_id' => 11, 'status' => 'pending_professor']);
+        $this->assertDatabaseCount('audit_logs', 2);
+        $audit = json_decode(DB::table('audit_logs')->first()->description, true);
+        $this->assertSame('2026-2027|2nd Sem', $audit['cutoff']);
+        $this->assertTrue($audit['account_access_unchanged']);
+    }
+
+    public function test_legacy_cutoff_is_fixed_when_maintenance_moves_to_later_periods(): void
+    {
+        DB::table('academic_periods')->update(['year_start' => 2027, 'year_end' => 2028, 'semester' => '1st Sem']);
+        $student = Student::findOrFail(10);
+        foreach ([
+            [2025, 2026, null, true], [2026, 2027, '1st Sem', true], [2026, 2027, '1st Semester', true],
+            [2026, 2027, '2nd Sem', false], [2026, 2027, '2nd Semester', false], [2026, 2027, 'Summer', false],
+            [2027, 2028, '1st Sem', false], [2026, 2027, null, false], [null, null, null, false],
+        ] as [$start, $end, $semester, $eligible]) {
+            $student->ojt_period_start = $start;
+            $student->ojt_period_end = $end;
+            $student->ojt_semester = $semester;
+            $this->assertSame($eligible, app(OjtLifecycle::class)->legacyReview($student)['eligible']);
+        }
+    }
+
+    public function test_mixed_old_and_new_cohorts_are_not_bulk_marked_legacy_inactive(): void
+    {
+        DB::table('students')->where('id', 11)->update(['ojt_semester' => '2nd Sem']);
+        $this->legacyInactive()->assertSessionHasErrors('student_ids');
+        $this->assertDatabaseHas('students', ['id' => 10, 'ojt_status' => 'ongoing']);
+        $this->assertDatabaseHas('students', ['id' => 11, 'ojt_status' => 'ongoing']);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_legacy_inactive_records_are_not_reactivated_by_activity_or_gui_sync(): void
+    {
+        $this->legacyInactive([10])->assertRedirect();
+        User::findOrFail(2)->touchActivity();
+        $api = $this->mock(GuidanceApiService::class);
+        $api->shouldReceive('getStudentByNumber')->once()->andReturn(['studentNumber' => 'STU-2', 'idpUuid' => 'student-2', 'yearLevel' => 4, 'section' => 1]);
+        $api->shouldReceive('getPersonalInfo')->once()->andReturn(null);
+        $api->shouldReceive('getAddresses')->once()->andReturn([]);
+        app(StudentGuidanceSync::class)->sync(User::findOrFail(2), $api);
+        $this->assertDatabaseHas('students', ['id' => 10, 'ojt_status' => 'legacy_inactive', 'year_and_section' => '4-1', 'ojt_semester' => '1st Sem']);
+        $this->withCredentials()->get('/studentLists')->assertOk()->assertDontSee('Completed Candidate');
+        $this->withCredentials()->get('/studentLists?ojt_status=legacy_inactive')->assertOk()->assertSee('Legacy Inactive')->assertSee('Completed Candidate')->assertDontSee('Late Starter');
+        $impact = DB::transaction(fn () => app(AcademicYearRollover::class)->preview(2027));
+        $this->assertCount(0, $impact['links']);
+        $this->assertCount(0, $impact['classes']);
+    }
+
+    public function test_legacy_classification_requires_a_reason_and_matching_cutoff_and_rolls_back_on_audit_failure(): void
+    {
+        $this->legacyInactive([10], ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->legacyInactive([10], ['cutoff_signature' => '2030-2031|2nd Sem'])->assertSessionHasErrors('cutoff_signature');
+        Schema::drop('audit_logs');
+        $this->legacyInactive([10])->assertStatus(500);
+        $this->assertDatabaseHas('students', ['id' => 10, 'ojt_status' => 'ongoing']);
+    }
+
+    public function test_legacy_review_preview_makes_no_changes_and_is_coordinator_only(): void
+    {
+        $this->withCredentials()->get('/coordinator/ojt-completion?review=legacy')->assertOk()
+            ->assertSee('2026–2027 / 2nd Sem')->assertSee('Mark Selected Legacy Inactive')->assertSee('not mean OJT Completed');
+        $this->assertDatabaseHas('students', ['id' => 10, 'ojt_status' => 'ongoing']);
+        session()->put('loginId', 2);
+        try {
+            app(\App\Http\Controllers\OjtLifecycleController::class)->deactivateLegacy(request(), app(OjtLifecycle::class));
+            $this->fail('Expected forbidden response');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+    }
+
     public function test_migration_snapshots_periods_without_marking_anyone_completed(): void
     {
         $this->assertDatabaseHas('students', ['id' => 10, 'ojt_status' => 'ongoing', 'ojt_period_start' => 2026, 'ojt_period_end' => 2027, 'ojt_semester' => '1st Sem']);
@@ -239,5 +331,16 @@ class OjtLifecycleTest extends TestCase
         User::findOrFail(2)->touchActivity();
         $this->withCredentials()->get('/studentLists')->assertOk()->assertDontSee('Completed Candidate')->assertSee('Late Starter');
         $this->withCredentials()->get('/studentLists?ojt_status=completed')->assertOk()->assertSee('Completed')->assertDontSee('Late Starter');
+    }
+
+    public function test_student_filters_have_separate_aligned_fields_and_status_aware_heading(): void
+    {
+        $response = $this->withCredentials()->get('/studentLists')->assertOk()->assertSee('Ongoing OJT Students')->assertDontSee('Active Student List');
+        $document = new \DOMDocument();
+        @$document->loadHTML($response->getContent(), LIBXML_NONET);
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(1, $xpath->query('//div[contains(@class,"student-list-filters")]/form[contains(@class,"student-status-filter")]')->length);
+        $this->assertSame(0, $xpath->query('//form[contains(@class,"student-status-filter")]//select[@id="courseFilter" or @id="schoolYearFilter"]')->length);
+        $this->assertSame(1, $xpath->query('//div[contains(@class,"student-status-controls")]/button[@type="submit"]')->length);
     }
 }

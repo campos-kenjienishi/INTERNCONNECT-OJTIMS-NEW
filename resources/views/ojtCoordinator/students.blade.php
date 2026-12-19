@@ -189,7 +189,7 @@
                 <div class="stat-icon red"><i class="fa fa-users"></i></div>
                 <div>
                     <div class="stat-num">{{ $totalStudents }}</div>
-                    <div class="stat-name">{{ ($selectedOjtStatus ?? 'ongoing') === 'completed' ? 'Completed OJT' : (($selectedOjtStatus ?? '') === 'all' ? 'All Students' : 'Ongoing OJT') }}</div>
+                    <div class="stat-name">{{ match ($selectedOjtStatus ?? 'ongoing') { 'completed' => 'Completed OJT', 'legacy_inactive' => 'Legacy Inactive', 'all' => 'All Students', default => 'Ongoing OJT' } }}</div>
                 </div>
             </div>
             <div class="stat-card">
@@ -210,7 +210,7 @@
                 <div class="stat-icon green"><i class="fa fa-chalkboard-teacher"></i></div>
                 <div>
                     <div class="stat-num">OJT</div>
-                    <div class="stat-name">Active Training</div>
+                    <div class="stat-name">Training Records</div>
                 </div>
             </div>
             <div class="stat-card">
@@ -240,24 +240,26 @@
 
         <!-- Students Table -->
         <div class="table-card">
-            <div class="table-card-header">
+            <div class="table-card-header student-list-header">
                 <div class="table-card-header-left">
                     <div class="header-icon"><i class="fa fa-users"></i></div>
                     <div>
-                        <h2>Active Student List</h2>
-                        <p>All currently active enrolled OJT students</p>
+                        <h2>{{ match ($selectedOjtStatus ?? 'ongoing') { 'legacy_inactive' => 'Legacy Inactive Students', 'completed' => 'OJT Completed Students', 'all' => 'All Student OJT Records', default => 'Ongoing OJT Students' } }}</h2>
+                        <p>Filter OJT records below. Recent account activity is shown separately.</p>
                     </div>
                 </div>
-                <div class="table-card-header-right">
-                    <div class="table-inline-filter">
-                        <form action="{{ url('/studentLists') }}" method="GET" class="d-flex gap-2 align-items-center">
+                <div class="table-card-header-right student-list-filters">
+                        <form action="{{ url('/studentLists') }}" method="GET" class="table-inline-filter student-status-filter">
                             <label for="ojt-status-filter" class="table-inline-filter-label">OJT status</label>
+                            <div class="student-status-controls">
                             <select id="ojt-status-filter" name="ojt_status" class="table-inline-filter-select" @disabled(!($ojtLifecycleReady ?? false))>
-                                @foreach(['ongoing' => 'OJT Ongoing', 'completed' => 'OJT Completed', 'all' => 'All OJT Records'] as $value => $label)
+                                @foreach(['ongoing' => 'OJT Ongoing', 'completed' => 'OJT Completed', 'legacy_inactive' => 'Legacy Inactive', 'all' => 'All OJT Records'] as $value => $label)
                                     <option value="{{ $value }}" @selected(($selectedOjtStatus ?? 'ongoing') === $value)>{{ $label }}</option>
                                 @endforeach
-                            </select><button type="submit" class="btn btn-sm btn-secondary">Apply</button>
+                            </select><button type="submit" class="btn btn-outline-secondary student-status-apply">Apply</button>
+                            </div>
                         </form>
+                    <div class="table-inline-filter">
                         <label for="courseFilter" class="table-inline-filter-label">Filter by program</label>
                         <select id="courseFilter" class="table-inline-filter-select">
                             <option value="">All Programs</option>
@@ -308,7 +310,7 @@
                                     </div>
                                     <span class="student-name-text">
                                         {{ $data['student']->first_name }} {{ $data['student']->last_name }}
-                                        <small class="d-block">{{ $data['student']->studentInfo?->ojt_status === 'completed' ? 'OJT Completed' : 'OJT Ongoing' }} · {{ $data['student']->isStudentActive(90) ? 'Recently active account' : 'No recent account activity' }}</small>
+                                        <small class="d-block">{{ $data['student']->studentInfo?->ojtStatusLabel() ?? 'OJT Ongoing' }} · {{ $data['student']->isStudentActive(90) ? 'Recently active account' : 'No recent account activity' }}</small>
                                     </span>
                                 </div>
                             </td>

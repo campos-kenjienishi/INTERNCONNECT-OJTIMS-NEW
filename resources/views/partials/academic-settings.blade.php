@@ -90,7 +90,10 @@
             </form>
             <div class="academic-cleanup-form">
                 <div class="academic-cleanup-content"><span class="academic-cleanup-icon"><i class="fa fa-user-check" aria-hidden="true"></i></span><div><h3>OJT completion review</h3><p>A new semester does not mean OJT is finished. Review prior-period students with approved COCs before marking their OJT completed. Login access is kept.</p></div></div>
-                <a class="btn btn-outline-secondary academic-button academic-button-review" href="{{ route('ojt-completion.index') }}">Review OJT Completion</a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary academic-button academic-button-review" href="{{ route('ojt-completion.index') }}">Review OJT Completion</a>
+                    <a class="btn btn-outline-secondary academic-button academic-button-review" href="{{ route('ojt-completion.index', ['review' => 'legacy']) }}">Review Legacy Students</a>
+                </div>
             </div>
             @if($academicPeriod)
                 <form method="POST" action="{{ route('academic-periods.store') }}" class="academic-settings-form academic-cleanup-form">
