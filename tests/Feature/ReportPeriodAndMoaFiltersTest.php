@@ -119,6 +119,19 @@ class ReportPeriodAndMoaFiltersTest extends TestCase
         }
     }
 
+    public function test_coordinator_report_includes_current_students_before_class_approval(): void
+    {
+        $controller = app(ReportsController::class);
+        foreach ([0, 3] as $accountStatus) {
+            DB::table('users')->where('id', 3)->update(['status' => $accountStatus]);
+            DB::table('students')->where('id', 3)->update(['class_id' => null]);
+            foreach ([$controller->reports(), $controller->generateReport(Request::create('/OJTReports', 'POST'))] as $view) {
+                $this->assertSame([3], array_map(fn ($row) => $row['student']->id, $view->getData()['studentData']));
+            }
+            $this->assertDatabaseHas('users', ['id' => 3, 'status' => $accountStatus]);
+        }
+    }
+
     public function test_reports_use_saved_ojt_cohort_instead_of_synced_profile_period(): void
     {
         Schema::table('students', function (Blueprint $table) {
