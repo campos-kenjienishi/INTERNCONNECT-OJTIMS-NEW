@@ -133,7 +133,6 @@ function setEditSchoolYearFields(startYear, endYear) {
 
 $(document).ready(function () {
 
-    // DataTable - keep server-side ordering by school year
     $('#companyTable').DataTable({
         order: [],
         scrollX: true,

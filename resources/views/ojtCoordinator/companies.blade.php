@@ -13,6 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="{{ vasset('css/dashboard-global.css') }}">
+    <link rel="stylesheet" href="{{ vasset('css/components/moa-actions.css') }}">
     <script>
         (function(){
             try {
@@ -185,6 +186,12 @@
                 return $validUntil && now()->lte($validUntil);
             })->count();
         @endphp
+        @if(session('success'))
+            <div class="alert alert-success" role="status">{{ session('success') }}</div>
+        @endif
+        @if($errors->has('student_ids') || $errors->has('student_ids.*') || $errors->has('confirm_unlink'))
+            <div class="alert alert-danger" role="alert">{{ $errors->first('student_ids') ?: $errors->first('student_ids.*') ?: $errors->first('confirm_unlink') }}</div>
+        @endif
         <div class="stats-row">
             <div class="stat-card">
                 <div class="stat-icon red"><i class="fa fa-building"></i></div>
@@ -223,7 +230,7 @@
                     <div class="header-icon"><i class="fa fa-file-contract"></i></div>
                     <div>
                         <h2>Companies</h2>
-                        <p>All partner companies with MOA agreements</p>
+                        <p>All partner companies with MOA agreements. Active MOAs appear first.</p>
                     </div>
                 </div>
                 <div class="companies-header-toolbar">
@@ -244,10 +251,15 @@
                                 </option>
                             @endforeach
                         </select>
+                        <select name="status" class="company-toolbar-select" aria-label="Filter MOA status">
+                            @foreach(['' => 'All Statuses', 'active' => 'Active', 'expiring_soon' => 'Expiring Soon', 'expired' => 'Expired', 'unknown' => 'Unknown'] as $value => $label)
+                                <option value="{{ $value }}" @selected(($selectedStatus ?? '') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
                         <button type="submit" class="btn-company-filter">
                             Filter
                         </button>
-                        @if (!empty($selectedCourse) || !empty($selectedSchoolYear))
+                        @if (!empty($selectedCourse) || !empty($selectedSchoolYear) || !empty($selectedStatus))
                             <a href="{{ url('/MOA') }}" class="btn-company-clear">
                                 Clear
                             </a>
@@ -462,6 +474,20 @@
 
                             <!-- Actions -->
                             <td>
+                                @php
+                                    $unlinkStudents = $company->students->map(fn ($student) => [
+                                        'id' => $student->id,
+                                        'name' => $student->full_name,
+                                        'number' => $student->studentNum,
+                                        'year' => $student->school_year_start && $student->school_year_end
+                                            ? $student->school_year_start . '–' . $student->school_year_end : 'Not recorded',
+                                    ])->values();
+                                @endphp
+                                <button type="button" class="btn-moa-actions"
+                                    data-company-id="{{ $company->id }}" data-company-name="{{ $company->company_name }}">
+                                    <i class="fa fa-ellipsis-h" aria-hidden="true"></i><span>Actions</span><i class="fa fa-chevron-down" aria-hidden="true"></i>
+                                </button>
+                                <div id="moa-actions-source-{{ $company->id }}" hidden>
                                 <div class="actions-wrap">
 
                                     <!-- View -->
@@ -574,6 +600,13 @@
                                     @endif
 
                                     <!-- Remove -->
+                                    <button type="button" class="btn-action-icon btn-remove btn-unlink-students"
+                                        title="Unlink Students" aria-label="Unlink Students"
+                                        data-company-id="{{ $company->id }}" data-company-name="{{ $company->company_name }}"
+                                        data-unlink-url="{{ route('moa.unlinkStudents', $company->id) }}"
+                                        data-linked-students='@json($unlinkStudents)'>
+                                        <i class="fa fa-user-minus"></i>
+                                    </button>
                                     <button type="button" class="btn-action-icon btn-remove"
                                         title="Remove MOA"
                                         aria-label="Remove MOA"
@@ -585,6 +618,7 @@
                                         @csrf
                                     </form>
 
+                                </div>
                                 </div>
                             </td>
                         </tr>
@@ -631,7 +665,7 @@
                 <h5 class="modal-title"><i class="fa fa-building"></i> Add New Company</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ url('/companyCreate') }}" method="post" enctype="multipart/form-data" data-upload-validation data-upload-description="Checking the MOA PDF type, structure, size, and security requirements. Please keep this page open.">
+            <form action="{{ url('/companyCreate') }}" method="post" enctype="multipart/form-data" data-moa-duplicate-check="{{ route('moa.duplicateCheck') }}" data-upload-validation data-upload-description="Checking the MOA PDF type, structure, size, and security requirements. Please keep this page open.">
                 @csrf
                 <div class="modal-body">
 
@@ -1213,6 +1247,9 @@
         renewRouteTemplate: @json(route('company.renew', ['id' => '__ID__']))
     };
 </script>
+@include('partials.moa-actions')
+<script src="{{ vasset('js/coordinator/moa-actions.js') }}"></script>
+<script src="{{ vasset('js/components/moa-duplicate-check.js') }}"></script>
 <script src="{{ vasset('js/coordinator/companies.js') }}?v={{ time() }}"></script>
 <script src="{{ vasset('assets/js/upload-size-guard.js') }}"></script>
 @include('partials.moa-renewal-history')

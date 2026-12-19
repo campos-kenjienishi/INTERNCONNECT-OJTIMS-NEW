@@ -161,7 +161,7 @@
         <!-- Page Header -->
         <div class="page-header">
             <div>
-                <h1>Active <span>Students</span></h1>
+                <h1>Student <span>OJT Records</span></h1>
                 <div class="breadcrumb">
                     <a href="{{ url('/dashboard') }}"><i class="fa fa-home"></i> Dashboard</a>
                     <i class="fa fa-chevron-right"></i>
@@ -169,10 +169,6 @@
                 </div>
             </div>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap: wrap;">
-                <button type="button" id="btnSyncIdp" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(79,70,229,0.3);">
-                    <i class="fa fa-id-badge" id="idpSyncIcon"></i>
-                    <span>Sync IDP UUIDs</span>
-                </button>
                 <button type="button" id="btnSyncGuisis" style="background: linear-gradient(135deg, #0d9488 0%, #059669 100%); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(13,148,136,0.3);">
                     <i class="fa fa-graduation-cap" id="guisisSyncIcon"></i>
                     <span>Sync GuiSIS</span>
@@ -193,7 +189,7 @@
                 <div class="stat-icon red"><i class="fa fa-users"></i></div>
                 <div>
                     <div class="stat-num">{{ $totalStudents }}</div>
-                    <div class="stat-name">Active Students</div>
+                    <div class="stat-name">{{ ($selectedOjtStatus ?? 'ongoing') === 'completed' ? 'Completed OJT' : (($selectedOjtStatus ?? '') === 'all' ? 'All Students' : 'Ongoing OJT') }}</div>
                 </div>
             </div>
             <div class="stat-card">
@@ -254,6 +250,14 @@
                 </div>
                 <div class="table-card-header-right">
                     <div class="table-inline-filter">
+                        <form action="{{ url('/studentLists') }}" method="GET" class="d-flex gap-2 align-items-center">
+                            <label for="ojt-status-filter" class="table-inline-filter-label">OJT status</label>
+                            <select id="ojt-status-filter" name="ojt_status" class="table-inline-filter-select" @disabled(!($ojtLifecycleReady ?? false))>
+                                @foreach(['ongoing' => 'OJT Ongoing', 'completed' => 'OJT Completed', 'all' => 'All OJT Records'] as $value => $label)
+                                    <option value="{{ $value }}" @selected(($selectedOjtStatus ?? 'ongoing') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select><button type="submit" class="btn btn-sm btn-secondary">Apply</button>
+                        </form>
                         <label for="courseFilter" class="table-inline-filter-label">Filter by program</label>
                         <select id="courseFilter" class="table-inline-filter-select">
                             <option value="">All Programs</option>
@@ -304,6 +308,7 @@
                                     </div>
                                     <span class="student-name-text">
                                         {{ $data['student']->first_name }} {{ $data['student']->last_name }}
+                                        <small class="d-block">{{ $data['student']->studentInfo?->ojt_status === 'completed' ? 'OJT Completed' : 'OJT Ongoing' }} · {{ $data['student']->isStudentActive(90) ? 'Recently active account' : 'No recent account activity' }}</small>
                                     </span>
                                 </div>
                             </td>
@@ -673,13 +678,13 @@
 
 <script>
     window.studentsConfig = {
-        syncUsersIdpUrl: @json(route('coordinator.syncUsersIdp')),
         syncUsersGuisisUrl: @json(route('coordinator.syncUsersGuisis')),
         csrfToken: @json(csrf_token())
     };
 </script>
 <script src="{{ vasset('js/components/sync-alerts.js') }}?v={{ time() }}"></script>
 <script src="{{ vasset('js/coordinator/students.js') }}?v={{ time() }}"></script>
+<script src="{{ vasset('js/coordinator/guisis-sync.js') }}"></script>
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
 </body>
 </html>

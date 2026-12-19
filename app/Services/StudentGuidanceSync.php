@@ -46,14 +46,14 @@ class StudentGuidanceSync
             }
         }
         $user->full_name = trim($user->first_name . ' ' . $user->last_name);
-        $section = isset($profile['yearLevel'], $profile['section']) ? $profile['yearLevel'] . '-' . $profile['section']
-            : ($profile['year_and_section'] ?? $profile['year_section'] ?? null);
-        if ($section && preg_match('/^[1-9][0-9]*-[A-Za-z0-9]+$/', $section)) {
+        $section = $this->yearAndSection($profile);
+        if ($section !== null) {
             if ($student->class_id && $student->year_and_section !== $section) {
-                $skipped[] = ['label' => 'Year & Section', 'value' => 'A class is assigned. Ask the coordinator to review this change.'];
-            } else {
-                $student->year_and_section = $section;
+                $skipped[] = ['label' => 'Class Assignment', 'value' => 'Year & Section updated from GuiSIS. Your existing class membership and history were kept, not transferred. Check the Class page and choose the correct class, or ask the coordinator for help.'];
             }
+            $student->year_and_section = $section;
+        } else {
+            $skipped[] = ['label' => 'Year & Section', 'value' => 'GuiSIS did not return a valid year and section. The existing value was retained.'];
         }
         $mobile = $profile['mobileNumber'] ?? $profile['mobile_number'] ?? $profile['contactNumber'] ?? $profile['contact_number'] ?? null;
         if (is_string($mobile) && $mobile !== '') {
@@ -123,6 +123,19 @@ class StudentGuidanceSync
         });
         return ['success' => true, 'message' => $changed ? count($changed) . ' field(s) updated using GuiSIS and InternConnect Maintenance.' : 'No profile values changed. Review unchanged and skipped fields below.',
             'data' => ['changed_fields' => $changed, 'unchanged_fields' => $unchanged, 'skipped_fields' => $skipped]];
+    }
+
+    private function yearAndSection(array $profile): ?string
+    {
+        $year = $profile['yearLevel'] ?? $profile['year_level'] ?? null;
+        $section = $profile['section'] ?? null;
+        $value = (is_int($year) || is_string($year)) && (is_int($section) || is_string($section))
+            ? trim((string) $year) . '-' . trim((string) $section)
+            : ($profile['year_and_section'] ?? $profile['year_section'] ?? null);
+        if (!is_string($value) || !preg_match('/^([1-9][0-9]*)\s*[-–—]\s*([A-Za-z0-9]+)$/u', trim($value), $parts)) {
+            return null;
+        }
+        return $parts[1] . '-' . $parts[2];
     }
 
     private function values(User $user, Student $student): array

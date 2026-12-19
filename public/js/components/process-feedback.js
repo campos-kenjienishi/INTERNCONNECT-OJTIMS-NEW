@@ -34,7 +34,7 @@
         const path = parsed.pathname.toLowerCase();
         const write = !['GET', 'HEAD', 'OPTIONS'].includes(String(method || 'GET').toUpperCase());
         // These already have local typing/validation feedback, not success dialogs.
-        if (/chatbot\/message|student\/accept-terms|verify-current|check-email|reports\/ai\/(ask|insight)|announcements\/audience\/(professors|preview)|coordinator\/retention\/(preview|dispose)(?:\/|$)/.test(path)) return null;
+        if (/chatbot\/message|student\/accept-terms|verify-current|check-email|reports\/ai\/(ask|insight)|announcements\/audience\/(professors|preview)|coordinator\/retention\/(preview|dispose)(?:\/|$)|moa\/duplicate-check$|coordinator\/sync-users-guisis$/.test(path)) return null;
         if (!write) return { read: true, mode: 'none', title: 'Loading…' };
         if (/upload|companycreate|student\/moa\//.test(path)) return { mode: 'modal', title: 'Processing document…' };
         if (/evaluation/.test(path)) return { mode: 'modal', title: /send|resend/.test(path) ? 'Sending evaluation…' : 'Processing evaluation…' };
@@ -75,16 +75,24 @@
             let pending;
             try { pending = JSON.parse(sessionStorage.getItem(storageKey)); } catch (_) {}
             const message = [options.title, options.text, options.html].filter(Boolean).join(' ');
+            const custom = typeof options.customClass === 'object' ? options.customClass : {};
+            const resultType = /\bic-feedback-result-success\b/.test(custom.popup || '') ? 'success'
+                : /\bic-feedback-result-error\b/.test(custom.popup || '') ? 'error' : options.icon;
             const dismissed = acknowledgedFlash || (pending && Date.now() - pending.time < 60000 ? pending.dismissFlash : null);
             if (options.icon === 'success' && dismissed && message.includes(dismissed)) {
                 acknowledgedFlash = null;
                 return Promise.resolve({ isConfirmed: true });
             }
-            if (options.icon === 'success' || options.icon === 'error') {
+            if (resultType === 'success' || resultType === 'error') {
                 alertVersion++;
-                lastAlert = { type: options.icon, message };
+                lastAlert = { type: resultType, message };
+                if (!options.toast) {
+                    options.timer = undefined;
+                    options.timerProgressBar = false;
+                    options.allowOutsideClick = false;
+                    options.allowEscapeKey = false;
+                }
             }
-            const custom = typeof options.customClass === 'object' ? options.customClass : {};
             options.customClass = {
                 ...custom,
                 container: [custom.container, 'ic-feedback-container'].filter(Boolean).join(' '),

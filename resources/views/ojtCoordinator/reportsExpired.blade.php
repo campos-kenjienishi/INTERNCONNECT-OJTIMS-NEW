@@ -326,7 +326,7 @@
                 <div class="panel-header-icon"><i class="fa fa-filter"></i></div>
                 <div>
                     <h2>Generate MOA Report</h2>
-                    <p>Filter MOAs by school year and program</p>
+                    <p>Filter MOAs by program and status. Active agreements appear first.</p>
                 </div>
             </div>
             <div class="panel-card-body">
@@ -334,19 +334,8 @@
                     @csrf
                     <div class="filter-grid">
                         <div class="field-group">
-                            <label class="field-label"><i class="fa fa-calendar-alt"></i> School Year</label>
-                            <select class="field-select" id="school_year" name="school_year">
-                                <option value="">Select School Year</option>
-                                @foreach (($schoolYears ?? collect()) as $sy)
-                                    <option value="{{ $sy }}" {{ ($selectedSchoolYear ?? '') === $sy ? 'selected' : '' }}>
-                                        {{ $sy }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="field-group">
                             <label class="field-label"><i class="fa fa-graduation-cap"></i> Program</label>
-                            <select class="field-select" id="course" name="course">
+                            <select class="field-select" id="course" name="course" data-applied-course="{{ $selectedCourse ?? '' }}">
                                 <option value="" {{ empty($selectedCourse) ? 'selected' : '' }}>All Programs</option>
                                 @foreach ($course as $c)
                                 <option value="{{ $c->course }}" {{ ($selectedCourse ?? request('course')) === $c->course ? 'selected' : '' }}>{{ $c->course }}</option>
@@ -354,11 +343,11 @@
                             </select>
                         </div>
                         <div class="field-group">
-                            <label class="field-label"><i class="fa fa-calendar-check"></i> Semester</label>
-                            <select class="field-select" id="semester" name="semester">
-                                <option value="1st Semester" {{ request('semester') === '1st Semester' ? 'selected' : '' }}>1st Semester</option>
-                                <option value="2nd Semester" {{ request('semester') === '2nd Semester' ? 'selected' : '' }}>2nd Semester</option>
-                                <option value="Summer" {{ request('semester') === 'Summer' ? 'selected' : '' }}>Summer</option>
+                            <label class="field-label" for="statusFilter"><i class="fa fa-filter"></i> Status</label>
+                            <select class="field-select" id="statusFilter" name="status" data-applied-status="{{ $selectedStatus ?? '' }}">
+                                @foreach(['' => 'All MOAs', 'active' => 'Active', 'expiring_soon' => 'Expiring Soon', 'expired' => 'Expired', 'unknown' => 'Unknown'] as $value => $label)
+                                    <option value="{{ $value }}" @selected(($selectedStatus ?? '') === $value)>{{ $label }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <div class="field-group">
@@ -415,7 +404,8 @@
                             $status = match ($validity['status']) {
                                 'active' => 'Active',
                                 'expiring_soon' => 'Expiring Soon',
-                                default => 'Expired',
+                                'expired' => 'Expired',
+                                default => 'Unknown',
                             };
                             $daysRemaining = max(0, (int) ($validity['days_remaining'] ?? 0));
                             $expiryCountdown = $daysRemaining === 0
@@ -466,8 +456,10 @@
                                     <span class="badge-active"><i class="fa fa-circle"></i> Active</span>
                                 @elseif($status === 'Expiring Soon')
                                     <span class="badge-active" style="background:#fef3c7;color:#b45309;"><i class="fa fa-clock"></i> Expiring Soon &middot; {{ $expiryCountdown }}</span>
-                                @else
+                                @elseif($status === 'Expired')
                                     <span class="badge-expired"><i class="fa fa-times-circle"></i> Expired</span>
+                                @else
+                                    <span class="badge-expired">Unknown</span>
                                 @endif
                                 @if($latestRenewal)
                                     <div style="margin-top:6px; font-size:10px; color:#047857; font-weight:700;">

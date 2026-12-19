@@ -196,6 +196,8 @@
                         <div>
                             <div class="profile-info-label">School Year</div>
                             <div class="profile-info-value">{{ !empty($data->school_year_start) && !empty($data->school_year_end) ? $data->school_year_start . ' - ' . $data->school_year_end : '—' }}</div>
+                            <div class="profile-info-label mt-2">OJT Status</div>
+                            <div class="profile-info-value">{{ $data->studentInfo?->ojt_status === 'completed' ? 'OJT Completed' : 'OJT Ongoing' }}</div>
                         </div>
                     </div>
                     <div class="profile-info-row">

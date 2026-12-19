@@ -1,0 +1,309 @@
+#companyTable .btn-moa-actions {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    min-width: 112px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid #e5c4c4;
+    border-radius: 9px;
+    background: #fff7f7;
+    color: #991b1b;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#moaActionsModal [hidden] {
+    display: none !important;
+}
+
+#moaUnlinkForm {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+#moaUnlinkForm .modal-body {
+    padding: 24px;
+}
+
+.moa-unlink-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.moa-unlink-icon {
+    display: inline-flex;
+    flex: 0 0 42px;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    border-radius: 12px;
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.moa-unlink-eyebrow {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+#moaUnlinkCompany {
+    margin: 3px 0 0;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#moaUnlinkForm .moa-unlink-description {
+    margin-bottom: 18px;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+#moaUnlinkStudents {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+#moaUnlinkForm .moa-unlink-student {
+    background: #fff;
+    border-color: #e2e8f0;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+#moaUnlinkForm .moa-unlink-student:has(input:checked) {
+    background: #fff7f7;
+    border-color: #c87171;
+}
+
+.moa-unlink-student small {
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+#moaUnlinkCount {
+    display: inline-flex;
+    margin: 16px 0 12px;
+    border-radius: 7px;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#moaUnlinkForm .moa-unlink-confirm {
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    font-size: 12px;
+    line-height: 1.7;
+    font-weight: 400;
+    gap: 10px;
+    cursor: pointer;
+}
+
+#moaUnlinkHint {
+    margin: 10px 0 0;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+#moaUnlinkForm .modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 24px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+#moaUnlinkForm .modal-footer > button {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    margin: 0;
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+#moaUnlinkBack {
+    background: #fff;
+    border-color: #d5dce5;
+    color: #475569;
+}
+
+#moaUnlinkSubmit:disabled {
+    background: #e2e8f0;
+    border-color: #e2e8f0;
+    color: #64748b;
+    opacity: 1;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.moa-unlink-empty {
+    padding: 28px 22px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    text-align: center;
+}
+
+.moa-unlink-empty > i, .moa-unlink-empty > strong {
+    display: block;
+    margin-bottom: 10px;
+}
+
+.moa-unlink-empty > i {
+    color: #94a3b8;
+    font-size: 26px;
+}
+
+.moa-unlink-empty > strong {
+    font-size: 14px;
+}
+
+.moa-unlink-empty > p {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+:is(html, body).dark-mode #moaUnlinkForm .moa-unlink-student,
+:is(html, body).dark-mode #moaUnlinkForm .moa-unlink-confirm,
+:is(html, body).dark-mode #moaUnlinkForm .modal-footer,
+:is(html, body).dark-mode .moa-unlink-empty {
+    background: #20252d;
+    border-color: #414957;
+}
+
+:is(html, body).dark-mode #moaUnlinkForm :is(.moa-unlink-description, .moa-unlink-eyebrow, .moa-unlink-student small, #moaUnlinkHint, .moa-unlink-empty p) {
+    color: #bac4d3;
+}
+
+:is(html, body).dark-mode #moaUnlinkForm .moa-unlink-student:has(input:checked) {
+    background: #3b272a;
+    border-color: #be7b7b;
+}
+
+#companyTable .btn-moa-actions:hover {
+    background: #fee2e2;
+    border-color: #b91c1c;
+}
+
+#companyTable .btn-moa-actions:focus-visible {
+    outline: 3px solid #eab308;
+    outline-offset: 3px;
+}
+
+#companyTable .btn-moa-actions > i {
+    display: inline-block;
+    width: auto;
+    margin: 0;
+    font-size: 12px;
+}
+
+#companyTable .btn-moa-actions > .fa-chevron-down {
+    font-size: 9px;
+    margin-left: 2px;
+}
+
+:is(html, body).dark-mode #companyTable .btn-moa-actions {
+    background: #372326;
+    border-color: #704044;
+    color: #fecaca;
+}
+
+#moaActionsContent .actions-wrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: none;
+}
+
+#moaActionsContent .btn-action-icon {
+    width: 100%;
+    height: auto;
+    min-height: 52px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    text-decoration: none;
+}
+
+#moaActionsContent .moa-action-label {
+    font-size: 13px;
+    text-align: left;
+}
+
+.moa-unlink-student {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+#moaUnlinkForm .moa-unlink-confirm {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start;
+}
+
+#moaUnlinkForm input[type="checkbox"] {
+    flex: 0 0 17px;
+    width: 17px !important;
+    height: 17px !important;
+    margin: 3px 0 0 !important;
+}
+
+.moa-unlink-student small {
+    display: block;
+}
+
+@media (max-width: 400px) {
+    #moaActionsContent .actions-wrap {
+        grid-template-columns: 1fr;
+    }
+    #moaUnlinkForm .modal-body {
+        padding: 18px;
+    }
+    #moaUnlinkForm .modal-footer {
+        padding: 14px 18px;
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+}

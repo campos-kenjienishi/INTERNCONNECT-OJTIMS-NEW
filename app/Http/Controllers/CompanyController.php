@@ -175,6 +175,10 @@ private function requireStudentSession()
 
     public function companies(Request $request)
     {
+        $filters = $request->validate([
+            'status' => 'nullable|in:active,expiring_soon,expired,unknown',
+        ]);
+        $selectedStatus = $filters['status'] ?? '';
         $user = [];
         $course = Courses::all();
         $selectedCourse = $request->query('course');
@@ -187,7 +191,7 @@ private function requireStudentSession()
         
     
         // Retrieve the selected company or companies
-        $companies = Company::with(['students', 'vouchers', 'latestRenewal.renewedBy'])
+        $companies = Company::with(['students.user', 'vouchers', 'latestRenewal.renewedBy'])
             ->withCount('renewals')
             ->get();
         $schoolYears = Company::whereNotNull('school_year')
@@ -225,15 +229,7 @@ private function requireStudentSession()
             });
         }
 
-        $companies = $companies->sortByDesc(function ($company) {
-            $normalizedYear = str_replace(' ', '', $company->school_year ?? '0-0');
-            $parts = explode('-', $normalizedYear);
-            return (int) ($parts[0] ?? 0);
-        })->values();
-
-        $companies->each(function ($company) {
-            $company->setAttribute('moa_validity', $this->moaValidity->describe($company));
-        });
+        $companies = app(\App\Services\MoaReportFilter::class)->apply($companies, $selectedStatus);
     
         $companyNames = $companies->pluck('company_name')->toArray();
     
@@ -242,7 +238,7 @@ private function requireStudentSession()
             $query->whereIn('company_name', $companyNames);
         })->get();
     
-    return view('ojtCoordinator.companies', compact('companies', 'students', 'user', 'course', 'selectedCourse', 'schoolYears', 'selectedSchoolYear', 'studentSchoolYears'));
+    return view('ojtCoordinator.companies', compact('companies', 'students', 'user', 'course', 'selectedCourse', 'schoolYears', 'selectedSchoolYear', 'selectedStatus', 'studentSchoolYears'));
     }
 
     public function assignableStudents(Request $request)
@@ -454,6 +450,20 @@ public function linkExistingMoa(Request $request)
         ->with('showVoucherModal', route('voucher', $company->id));
 }
 
+
+public function checkDuplicate(Request $request, \App\Services\MoaDuplicateCheck $duplicates)
+{
+    $user = User::find(Session::get('loginId'));
+    abort_unless($user && in_array((int) $user->role, [0, 1], true), 403);
+    $data = $request->validate(['company_name' => ['required', 'string', 'max:255']]);
+    $count = $duplicates->countMatches($data['company_name']);
+
+    return response()->json([
+        'possible_duplicate' => $count > 0,
+        'match_count' => $count,
+        'match_basis' => 'company_name',
+    ])->header('Cache-Control', 'no-store');
+}
 
 public function companyCreate(Request $request)
 {

@@ -12,6 +12,15 @@ class Student extends Model
 {
     use HasFactory;
 
+    public const OJT_ONGOING = 'ongoing';
+    public const OJT_COMPLETED = 'completed';
+
+    protected $casts = [
+        'ojt_period_start' => 'integer',
+        'ojt_period_end' => 'integer',
+        'ojt_completed_at' => 'datetime',
+    ];
+
     protected $fillable = [
         'user_id',
         'studentNum',
