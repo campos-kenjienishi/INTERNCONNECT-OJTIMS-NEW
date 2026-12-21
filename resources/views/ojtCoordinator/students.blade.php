@@ -688,5 +688,6 @@
 <script src="{{ vasset('js/coordinator/students.js') }}?v={{ time() }}"></script>
 <script src="{{ vasset('js/coordinator/guisis-sync.js') }}"></script>
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

@@ -793,5 +793,6 @@
     <script src="{{ vasset('js/student/file-req.js') }}?v={{ time() }}" defer></script>
     <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
 @include('students.setup-tour')
+@include('partials.mobile-table-details')
 </body>
 </html>

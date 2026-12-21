@@ -566,5 +566,6 @@ document.addEventListener('DOMContentLoaded', function () {
     @include('students.setup-tour')
     <script src="{{ vasset('assets/js/voice-input.js') }}" defer></script>
 @endif
+@include('partials.mobile-table-details')
 </body>
 </html>

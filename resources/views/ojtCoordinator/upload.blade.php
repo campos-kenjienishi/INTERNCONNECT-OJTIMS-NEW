@@ -220,7 +220,7 @@
             </div>
 
             <div class="table-card-body">
-                <table id="fileTable" class="display" style="width:100%">
+                <table id="fileTable" class="display" data-mobile-layout="templates" style="width:100%">
                     <thead>
                         <tr>
                             <th>Template Name</th>
@@ -419,5 +419,6 @@
 <script src="{{ vasset('assets/js/upload-size-guard.js') }}"></script>
 @include('partials.upload-validation')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

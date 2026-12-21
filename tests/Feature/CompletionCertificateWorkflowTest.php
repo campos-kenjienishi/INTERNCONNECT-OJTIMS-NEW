@@ -162,6 +162,8 @@ class CompletionCertificateWorkflowTest extends TestCase
             $document = new \DOMDocument();
             @$document->loadHTML($html);
             $xpath = new \DOMXPath($document);
+            $this->assertSame(1, substr_count($html, 'js/components/mobile-table-details.js'));
+            $this->assertSame(1, substr_count($html, 'css/components/mobile-table-details.css'));
 
             $this->assertSame(1, $xpath->query('//form[@class="review-filters"]')->length);
             foreach (['search', 'program', 'school-year', 'status', 'per-page'] as $field) {

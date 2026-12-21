@@ -500,5 +500,6 @@
 <script src="{{ vasset('js/professor/class-list.js') }}"></script>
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

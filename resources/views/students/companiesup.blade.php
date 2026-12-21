@@ -950,5 +950,6 @@
     <script src="{{ vasset('js/components/moa-duplicate-check.js') }}"></script>
     <script src="{{ vasset('js/student/companies.js') }}?v={{ time() }}" defer></script>
 @include('students.setup-tour')
+@include('partials.mobile-table-details')
 </body>
 </html>

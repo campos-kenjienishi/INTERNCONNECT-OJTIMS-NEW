@@ -29,9 +29,14 @@
 
     <div class="card-shell section-gap" data-tour-target="evaluation">
         <div class="card-header-shell">
-            <h2><span class="header-icon"><i class="fa fa-paper-plane"></i></span> Send Evaluation Form</h2>
+            <h2><span class="header-icon"><i class="fa {{ ($hasSubmittedEvaluation ?? false) ? 'fa-check-circle' : 'fa-paper-plane' }}"></i></span> {{ ($hasSubmittedEvaluation ?? false) ? 'Evaluation already submitted' : 'Send Evaluation Form' }}</h2>
         </div>
         <div class="card-body-shell">
+            @if($hasSubmittedEvaluation ?? false)
+            <div class="flash-alert success" role="status">
+                An evaluation has already been submitted. Your original score is preserved, and another request cannot be sent. Check Evaluation History below; your professor must release the result before you can view it.
+            </div>
+            @else
             <div class="panel-note">
                 Enter the supervisor's email address and the system will send them a secure evaluation link.
             </div>
@@ -81,6 +86,7 @@
                     </button>
                 </div>
             </form>
+            @endif
         </div>
     </div>
 
@@ -158,12 +164,14 @@
                                             @endif
                                         @else
                                             @if($row->status !== 'cancelled')
+                                                @unless($hasSubmittedEvaluation ?? false)
                                                 <form action="{{ route('student.evaluation.resend', ['requestId' => $row->id]) }}" method="POST" class="no-print">
                                                     @csrf
                                                     <button type="submit" class="btn-eval btn-eval-amber">
                                                         <i class="fa fa-redo"></i> Resend
                                                     </button>
                                                 </form>
+                                                @endunless
                                             @endif
 
                                             @if(!in_array($row->status, ['submitted', 'cancelled']))
@@ -198,5 +206,6 @@
     <script src="{{ vasset('js/student/evaluation.js') }}"></script>
     <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
 @include('students.setup-tour')
+@include('partials.mobile-table-details')
 </body>
 </html>

@@ -495,5 +495,6 @@
 
     <script src="{{ vasset('js/student/file.js') }}"></script>
     <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

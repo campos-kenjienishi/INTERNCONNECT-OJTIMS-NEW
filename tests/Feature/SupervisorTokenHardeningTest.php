@@ -132,6 +132,33 @@ class SupervisorTokenHardeningTest extends TestCase
         $this->assertSame(5, OjtEvaluation::first()->responses[0]['score']);
     }
 
+    public function test_two_outstanding_links_cannot_record_two_scores_for_the_same_student(): void
+    {
+        $second = OjtEvaluationRequest::create([
+            'student_id' => 10, 'template_id' => 1, 'student_num' => 'TEST-10',
+            'student_name' => 'Token Test Student', 'supervisor_email' => 'supervisor@example.invalid',
+            'token' => str_repeat('B', 64), 'token_expires_at' => now()->addDay(), 'status' => 'sent',
+        ]);
+        $verification = app(SupervisorEmailVerification::class);
+        $verification->send($second, '127.0.0.1');
+        $verification->verify($second, Mail::sent(SupervisorEvaluationCode::class)->last()->code, '127.0.0.1');
+        $attempted = false;
+        $nestedResponse = null;
+        OjtEvaluation::created(function () use ($second, &$attempted, &$nestedResponse) {
+            if ($attempted) return;
+            $attempted = true;
+            $nestedResponse = (new EvaluationController)->submitSupervisorForm($this->payload(1), $second->token);
+        });
+
+        (new EvaluationController)->submitSupervisorForm($this->payload(5), $this->invitation->token);
+
+        $this->assertTrue($attempted);
+        $this->assertStringContainsString('original score', $nestedResponse->getSession()->get('error'));
+        $this->assertDatabaseCount('ojt_evaluations', 1);
+        $this->assertSame(5, OjtEvaluation::first()->responses[0]['score']);
+        $this->assertSame('sent', $second->fresh()->status);
+    }
+
     public function test_failed_persistence_rolls_back_token_consumption(): void
     {
         OjtEvaluation::creating(function () { throw new \RuntimeException('Simulated persistence failure'); });

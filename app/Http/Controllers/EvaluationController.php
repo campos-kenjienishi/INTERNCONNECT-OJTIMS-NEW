@@ -46,6 +46,7 @@ class EvaluationController extends Controller
             'student' => $student,
             'requests' => $requests,
             'expectedSupervisorEmail' => $expectedSupervisorEmail,
+            'hasSubmittedEvaluation' => $this->studentHasRecordedEvaluation((int) $data->id),
         ]);
     }
 
@@ -65,6 +66,9 @@ class EvaluationController extends Controller
         $student = Student::where('user_id', $user->id)->first();
         if (!$student) {
             return back()->with('error', 'Student profile not found.');
+        }
+        if ($this->studentHasRecordedEvaluation((int) $user->id)) {
+            return back()->with('error', 'An evaluation has already been submitted. Your original score is preserved; another request cannot be sent.');
         }
 
         $expectedSupervisorEmail = $this->getExpectedSupervisorEmail($student);
@@ -91,19 +95,28 @@ class EvaluationController extends Controller
             return back()->with('error', 'No active evaluation template found.');
         }
 
-        $newRequest = OjtEvaluationRequest::create([
-            'student_id' => $user->id,
-            'class_id' => $student->class_id,
-            'template_id' => $template->id,
-            'student_num' => $student->studentNum ?? '',
-            'student_name' => trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')),
-            'supervisor_name' => $request->supervisor_name,
-            'supervisor_email' => $request->supervisor_email,
-            'token' => Str::random(64),
-            'token_expires_at' => now()->addDays(14),
-            'emailed_at' => now(),
-            'status' => 'sent',
-        ]);
+        $newRequest = DB::transaction(function () use ($user, $student, $template, $request) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if ($this->studentHasRecordedEvaluation((int) $user->id)) {
+                return null;
+            }
+            return OjtEvaluationRequest::create([
+                'student_id' => $user->id,
+                'class_id' => $student->class_id,
+                'template_id' => $template->id,
+                'student_num' => $student->studentNum ?? '',
+                'student_name' => trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')),
+                'supervisor_name' => $request->supervisor_name,
+                'supervisor_email' => $request->supervisor_email,
+                'token' => Str::random(64),
+                'token_expires_at' => now()->addDays(14),
+                'emailed_at' => now(),
+                'status' => 'sent',
+            ]);
+        });
+        if (!$newRequest) {
+            return back()->with('error', 'An evaluation has already been submitted. Another request cannot be sent.');
+        }
 
         Mail::to($request->supervisor_email)->send(new SupervisorEvaluationInvite($newRequest));
 
@@ -128,7 +141,7 @@ class EvaluationController extends Controller
             return redirect('/login');
         }
 
-        $allClassrooms = Classes::where('adviser_name', $data->full_name)->get();
+        $allClassrooms = Classes::where('adviser_name', $data->full_name)->notArchived()->get();
         $classIds = $allClassrooms->pluck('id')->all();
 
         $students = User::with('studentInfo')
@@ -142,7 +155,7 @@ class EvaluationController extends Controller
 
         $requests = OjtEvaluationRequest::with(['evaluation', 'template'])
             ->whereIn('student_id', $studentIds)
-            ->latest('id')
+            ->prioritizeRecordedScore()
             ->get()
             ->groupBy('student_id');
 
@@ -273,7 +286,7 @@ class EvaluationController extends Controller
         $studentIds = $students->pluck('id')->all();
         $requestsByStudent = OjtEvaluationRequest::with(['evaluation'])
             ->whereIn('student_id', $studentIds)
-            ->orderByRaw('submitted_at IS NULL, submitted_at DESC, id DESC')
+            ->prioritizeRecordedScore()
             ->get()
             ->groupBy('student_id');
 
@@ -298,38 +311,45 @@ class EvaluationController extends Controller
             return redirect('/login');
         }
 
-        $requestRow = OjtEvaluationRequest::where('id', $requestId)
-            ->where('student_id', $user->id)
-            ->firstOrFail();
+        return DB::transaction(function () use ($requestId, $user) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $requestRow = OjtEvaluationRequest::where('id', $requestId)
+                ->where('student_id', $user->id)
+                ->firstOrFail();
 
-        if ($requestRow->status === 'submitted') {
-            return back()->with('error', 'Submitted evaluations can no longer be resent.');
-        }
+            if ($this->studentHasRecordedEvaluation((int) $user->id)) {
+                return back()->with('error', 'An evaluation has already been submitted. Another request cannot be resent.');
+            }
 
-        $rotated = OjtEvaluationRequest::whereKey($requestRow->id)->where('token', $requestRow->token)
-            ->whereIn('status', ['sent', 'opened', 'expired', 'cancelled'])->whereNull('submitted_at')
-            ->whereDoesntHave('evaluation')->update([
-                'token' => Str::random(64),
-                'token_expires_at' => now()->addDays(14),
-                'emailed_at' => now(),
-                'opened_at' => null,
-                'status' => 'sent',
-            ]);
-        if ($rotated !== 1) {
-            return back()->with('error', 'This evaluation request has changed. Please reload the page.');
-        }
-        $requestRow->refresh();
+            if ($requestRow->status === 'submitted') {
+                return back()->with('error', 'Submitted evaluations can no longer be resent.');
+            }
 
-        Mail::to($requestRow->supervisor_email)->send(new SupervisorEvaluationInvite($requestRow));
+            $rotated = OjtEvaluationRequest::whereKey($requestRow->id)->where('token', $requestRow->token)
+                ->whereIn('status', ['sent', 'opened', 'expired', 'cancelled'])->whereNull('submitted_at')
+                ->whereDoesntHave('evaluation')->update([
+                    'token' => Str::random(64),
+                    'token_expires_at' => now()->addDays(14),
+                    'emailed_at' => now(),
+                    'opened_at' => null,
+                    'status' => 'sent',
+                ]);
+            if ($rotated !== 1) {
+                return back()->with('error', 'This evaluation request has changed. Please reload the page.');
+            }
+            $requestRow->refresh();
 
-        AuditLogger::log(
-            'Evaluation',
-            'update',
-            'Student resent supervisor evaluation request',
-            $user->id
-        );
+            Mail::to($requestRow->supervisor_email)->send(new SupervisorEvaluationInvite($requestRow));
 
-        return back()->with('success', 'Evaluation form link resent to supervisor.');
+            AuditLogger::log(
+                'Evaluation',
+                'update',
+                'Student resent supervisor evaluation request',
+                $user->id
+            );
+
+            return back()->with('success', 'Evaluation form link resent to supervisor.');
+        });
     }
 
     public function cancelEvaluationForm($requestId)
@@ -466,12 +486,13 @@ class EvaluationController extends Controller
         }
 
         $error = $this->supervisorRequestError($requestRow);
+        $alreadyRecorded = $this->studentHasRecordedEvaluation((int) $requestRow->student_id, (int) $requestRow->id);
         if (!$error && !app(SupervisorEmailVerification::class)->isVerified($requestRow)) {
             return response()->view('evaluations.supervisor_verify', ['token' => $token])
                 ->header('Cache-Control', 'no-store, private');
         }
 
-        OjtEvaluationRequest::whereKey($requestRow->id)->where('token', $token)
+        if (!$error) OjtEvaluationRequest::whereKey($requestRow->id)->where('token', $token)
             ->where('status', 'sent')->where('token_expires_at', '>', now())
             ->update(['status' => 'opened', 'opened_at' => now()]);
         $requestRow = OjtEvaluationRequest::with(['template.items', 'evaluation'])
@@ -479,8 +500,8 @@ class EvaluationController extends Controller
 
         return view('evaluations.supervisor_form', [
             'requestRow' => $requestRow,
-            'submitted' => $requestRow->status === 'submitted' || $requestRow->submitted_at || $requestRow->evaluation,
-            'expired' => !in_array($requestRow->status, ['submitted', 'cancelled'], true)
+            'submitted' => $alreadyRecorded || $requestRow->status === 'submitted' || $requestRow->submitted_at || $requestRow->evaluation,
+            'expired' => !$alreadyRecorded && !in_array($requestRow->status, ['submitted', 'cancelled'], true)
                 && !$requestRow->submitted_at && !$requestRow->evaluation
                 && (!in_array($requestRow->status, ['sent', 'opened'], true) || $requestRow->tokenHasExpired()),
             'cancelled' => $requestRow->status === 'cancelled',
@@ -557,6 +578,8 @@ class EvaluationController extends Controller
     public function submitSupervisorForm(Request $request, $token)
     {
         return DB::transaction(function () use ($request, $token) {
+            $studentId = OjtEvaluationRequest::where('token', $token)->value('student_id');
+            if ($studentId) User::whereKey($studentId)->lockForUpdate()->firstOrFail();
             $requestRow = OjtEvaluationRequest::with('template.items')->where('token', $token)->lockForUpdate()->first();
             if (!$requestRow) {
                 abort(404);
@@ -625,10 +648,22 @@ class EvaluationController extends Controller
         });
     }
 
+    protected function studentHasRecordedEvaluation(int $studentId, ?int $exceptRequestId = null): bool
+    {
+        return OjtEvaluationRequest::where('student_id', $studentId)
+            ->when($exceptRequestId !== null, fn ($query) => $query->where('id', '!=', $exceptRequestId))
+            ->where(function ($query) {
+                $query->whereHas('evaluation')->orWhere('status', 'submitted')->orWhereNotNull('submitted_at');
+            })->exists();
+    }
+
     protected function supervisorRequestError(OjtEvaluationRequest $requestRow): ?string
     {
         if ($requestRow->status === 'submitted' || $requestRow->submitted_at || $requestRow->evaluation()->exists()) {
             return 'This evaluation has already been submitted.';
+        }
+        if ($this->studentHasRecordedEvaluation((int) $requestRow->student_id, (int) $requestRow->id)) {
+            return 'An evaluation has already been submitted for this student. The original score is preserved.';
         }
 
         if ($requestRow->status === 'cancelled') {
@@ -838,7 +873,7 @@ class EvaluationController extends Controller
             return response()->view('errors.something-went-wrong', ['statusCode' => 401], 401);
         }
 
-        $classIds = Classes::where('adviser_name', $user->full_name)->pluck('id')->all();
+        $classIds = Classes::where('adviser_name', $user->full_name)->notArchived()->pluck('id')->all();
         $selectedClassId = request()->query('class_id');
 
         $studentsQuery = User::with('studentInfo')
@@ -883,7 +918,7 @@ class EvaluationController extends Controller
 
         $requests = OjtEvaluationRequest::with(['evaluation'])
             ->whereIn('student_id', $studentIds)
-            ->latest('id')
+            ->prioritizeRecordedScore()
             ->get()
             ->groupBy('student_id');
 
@@ -892,7 +927,7 @@ class EvaluationController extends Controller
         return Response::streamDownload(function () use ($students, $requests) {
             $handle = fopen('php://output', 'w');
 
-            fputcsv($handle, ['Student No.', 'Student Name', 'Class ID', 'Latest Status', 'Supervisor Email', 'Sent At', 'Submitted At']);
+            fputcsv($handle, ['Student No.', 'Student Name', 'Class ID', 'Evaluation Status', 'Supervisor Email', 'Sent At', 'Submitted At']);
 
             foreach ($students as $student) {
                 $latest = ($requests[$student->id] ?? collect())->first();
@@ -920,7 +955,7 @@ class EvaluationController extends Controller
             return response()->view('errors.something-went-wrong', ['statusCode' => 401], 401);
         }
 
-        $classrooms = Classes::where('adviser_name', $user->full_name)->get();
+        $classrooms = Classes::where('adviser_name', $user->full_name)->notArchived()->get();
         $classIds = $classrooms->pluck('id')->all();
         $selectedClassId = request()->query('class_id');
 
@@ -940,7 +975,7 @@ class EvaluationController extends Controller
         $studentIds = $students->pluck('id')->all();
         $requestsByStudent = OjtEvaluationRequest::with(['evaluation'])
             ->whereIn('student_id', $studentIds)
-            ->orderByRaw('submitted_at IS NULL, submitted_at DESC, id DESC')
+            ->prioritizeRecordedScore()
             ->get()
             ->groupBy('student_id');
 

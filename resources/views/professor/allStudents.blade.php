@@ -283,5 +283,6 @@
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
 <script src="{{ vasset('js/mobile-utils.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

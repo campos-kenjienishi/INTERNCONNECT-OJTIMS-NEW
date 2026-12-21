@@ -7,6 +7,7 @@
         if (!template) {
             throw new Error('The report table could not be prepared. Please reload and try again.');
         }
+        window.MobileTableDetails?.strip(template);
         if (options.sections) return paginateSections(template, options);
         if (!template.querySelector('table tbody')) throw new Error('The report table is missing.');
         const rows = Array.from(template.querySelectorAll('table tbody > tr'));

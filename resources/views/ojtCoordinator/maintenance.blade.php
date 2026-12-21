@@ -395,5 +395,6 @@
 <script src="{{ vasset('js/coordinator/maintenance.js') }}?v={{ time() }}"></script>
 <script src="{{ vasset('js/coordinator/data-retention.js') }}" defer></script>
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>
