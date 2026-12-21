@@ -94,6 +94,7 @@
                                 <div class="row-actions" style="display:flex; justify-content:flex-end; align-items:flex-end;">
                                     <button type="button" class="btn-eval btn-eval-danger remove-question-btn" title="Remove Question Block">
                                         <i class="fa fa-trash"></i>
+                                        <span class="mobile-editor-action-label">Remove question</span>
                                     </button>
                                 </div>
                             </div>
@@ -122,6 +123,7 @@
                             <div class="row-actions" style="display:flex; justify-content:flex-end; align-items:flex-end;">
                                 <button type="button" class="btn-eval btn-eval-danger remove-question-btn" title="Remove Question Block">
                                     <i class="fa fa-trash"></i>
+                                    <span class="mobile-editor-action-label">Remove question</span>
                                 </button>
                             </div>
                         </div>
@@ -317,5 +319,6 @@
 <script src="{{ vasset('assets/js/dark-mode.js') }}"></script>
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

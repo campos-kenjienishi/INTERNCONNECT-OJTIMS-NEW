@@ -556,5 +556,6 @@
 @include('partials.password-setup-modal')
 @include('students.terms_modal')
 <script src="{{ vasset('js/mobile-utils.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

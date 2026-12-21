@@ -188,6 +188,7 @@ class ProfessorStudentReportsTest extends TestCase
         $data = $this->report()->getData();
         unset($data['isProfessorReport']);
         $html = view('ojtCoordinator.reportsT', $data)->render();
+        $this->assertSame(1, substr_count($html, 'js/components/mobile-table-details.js'));
         $this->assertStringContainsString('preparedByRole: "OJT Coordinator"', $html);
         $this->assertStringContainsString('useAppliedFilters: false', $html);
         $this->assertStringContainsString('action="' . route('studentojt.report.generate') . '"', $html);

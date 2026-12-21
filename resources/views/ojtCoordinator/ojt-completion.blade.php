@@ -51,5 +51,6 @@
         {{ $students->links('pagination::bootstrap-5') }}
     @endif
 </main>
+@include('partials.mobile-table-details')
 </body>
 </html>

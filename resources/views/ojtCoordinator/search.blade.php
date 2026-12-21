@@ -268,6 +268,7 @@
     <script src="{{ vasset('assets/js/upload-size-guard.js') }}"></script>
     @include('partials.upload-validation')
     <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>
 

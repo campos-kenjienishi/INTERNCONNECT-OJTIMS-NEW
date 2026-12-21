@@ -204,5 +204,6 @@
 <script src="//cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="{{ vasset('js/student/companies.js') }}?v={{ time() }}" defer></script>
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

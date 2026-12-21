@@ -510,7 +510,7 @@
     <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" style="visibility:hidden; font-size:0;"></h5>
+                <h5 class="modal-title">Print preview</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -564,5 +564,6 @@
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
 @include('partials.moa-renewal-history')
+@include('partials.mobile-table-details')
 </body>
 </html>

@@ -64,7 +64,7 @@
         </div>
         <div class="card-body-shell tight">
             <div class="table-wrap">
-                <table class="table-shell">
+                <table class="table-shell" data-mobile-primary="Question" data-mobile-visible="Section,Score" data-mobile-no-details>
                     <thead>
                         <tr>
                             <th>Section</th>

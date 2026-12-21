@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 
 class OjtEvaluationRequest extends Model
 {
@@ -35,6 +36,14 @@ class OjtEvaluationRequest extends Model
     public function student()
     {
         return $this->belongsTo(User::class, 'student_id');
+    }
+
+    public function scopePrioritizeRecordedScore(Builder $query): Builder
+    {
+        return $query->withMin('evaluation', 'id')
+            ->orderByRaw('evaluation_min_id IS NULL')
+            ->orderBy('evaluation_min_id')
+            ->orderByDesc('id');
     }
 
     public function tokenHasExpired(): bool

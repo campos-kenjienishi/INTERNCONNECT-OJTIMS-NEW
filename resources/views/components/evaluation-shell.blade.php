@@ -238,5 +238,6 @@
 
     <script src="{{ vasset('js/components/evaluation-shell.js') }}"></script>
     <script src="{{ vasset('js/sidebar-persist.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

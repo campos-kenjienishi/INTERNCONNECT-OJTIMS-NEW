@@ -127,5 +127,6 @@
 </script>
 <script src="{{ vasset('js/professor/evaluation-list.js') }}"></script>
 @include('partials.password-setup-modal')
+@include('partials.mobile-table-details')
 </body>
 </html>

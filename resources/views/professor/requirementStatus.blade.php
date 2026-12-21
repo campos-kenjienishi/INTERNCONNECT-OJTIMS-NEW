@@ -644,5 +644,6 @@
 <script src="{{ vasset('js/ai-insight-controls.js') }}"></script>
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>

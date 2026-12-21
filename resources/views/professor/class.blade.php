@@ -180,7 +180,7 @@
 
             <div class="table-card-body">
 
-                <table id="fileTable" class="display" style="width:100%">
+                <table id="fileTable" class="display" style="width:100%" data-mobile-layout="class">
                     <thead>
                         <tr>
                             <th>Program</th>
@@ -240,13 +240,13 @@
                             <td>
                                 <a href="{{ url('/professor/listStudents', $room->id) }}"
                                     class="btn-action btn-approval" style="color: #ffffff !important;">
-                                        <i class="fa fa-eye" style="color: #ffffff !important;"></i> <span style="color: #ffffff !important;">View</span>
+                                        <i class="fa fa-eye" style="color: #ffffff !important;"></i> <span class="desktop-class-action-label" style="color: #ffffff !important;">View</span><span class="mobile-class-action-label">Pending requests</span>
                                     </a>
                             </td>
                             <td>
                                 <a href="{{ url('/professor/classList', $room->id) }}"
                                 class="btn-action btn-students" style="color: #ffffff !important;">
-                                    <i class="fa fa-users" style="color: #ffffff !important;"></i> <span style="color: #ffffff !important;">View</span>
+                                    <i class="fa fa-users" style="color: #ffffff !important;"></i> <span class="desktop-class-action-label" style="color: #ffffff !important;">View</span><span class="mobile-class-action-label">Class students</span>
                                 </a>
                             </td>
                             <td>
@@ -254,7 +254,8 @@
                                 data-bs-toggle="modal"
                                 data-bs-target="#templateModal{{ $loop->index }}">
                                     <i class="fa fa-file-upload"></i>
-                                    {{ $room->templateFiles->count() > 0 ? 'Manage (' . $room->templateFiles->count() . ')' : 'Upload' }}
+                                    <span class="desktop-class-action-label">{{ $room->templateFiles->count() > 0 ? 'Manage (' . $room->templateFiles->count() . ')' : 'Upload' }}</span>
+                                    <span class="mobile-class-action-label">{{ $room->templateFiles->count() > 0 ? 'Templates (' . $room->templateFiles->count() . ')' : 'Upload templates' }}</span>
                                 </button>
 
                                 <div class="modal fade" id="templateModal{{ $loop->index }}" tabindex="-1" aria-hidden="true">
@@ -263,9 +264,9 @@
                                             <div class="modal-header">
                                                 <h5 class="modal-title">
                                                     <i class="fa fa-file-upload"></i>
-                                                    Room Templates - {{ $room->room }}
+                                                    <span class="template-modal-heading">Room Templates<span class="template-modal-separator"> - </span><span class="template-modal-room">{{ $room->room }}</span></span>
                                                 </h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close room templates"></button>
                                             </div>
 
                                             <form method="POST" action="{{ url('/uploadfile') }}" enctype="multipart/form-data" data-upload-validation data-upload-description="Checking the class template file type, structure, size, and security requirements. Please keep this page open.">
@@ -364,7 +365,7 @@
                                 <button type="button" class="btn-action btn-announce"
                                 data-bs-toggle="modal"
                                 data-bs-target="#announcementModal{{ $loop->index }}">
-                                    <i class="fa fa-bullhorn"></i> Add
+                                    <i class="fa fa-bullhorn"></i> <span class="desktop-class-action-label">Add</span><span class="mobile-class-action-label">Post announcement</span>
                                 </button>
 
                                 <!-- Announcement Modal -->
@@ -416,19 +417,24 @@
                                 @if(!$showArchived)
                                     <button class="icon-action-btn btn-edit" title="Edit" aria-label="Edit" data-bs-toggle="modal" data-bs-target="#editRoomModal{{ $room->id }}">
                                         <i class="fa fa-edit"></i>
+                                        <span class="mobile-class-action-label">Edit class</span>
                                     </button>
                                     <button class="icon-action-btn btn-archive btn-archive-room" title="Archive" aria-label="Archive" data-id="{{ $room->id }}">
                                         <i class="fa fa-archive"></i>
+                                        <span class="mobile-class-action-label">Archive class</span>
                                     </button>
                                     <button class="icon-action-btn btn-remove btn-remove-room" title="Delete" aria-label="Delete" data-id="{{ $room->id }}">
                                         <i class="fa fa-trash"></i>
+                                        <span class="mobile-class-action-label">Delete class</span>
                                     </button>
                                 @else
                                     <button class="icon-action-btn btn-archive btn-unarchive-room" title="Unarchive" aria-label="Unarchive" data-id="{{ $room->id }}">
                                         <i class="fa fa-undo"></i>
+                                        <span class="mobile-class-action-label">Restore class</span>
                                     </button>
                                     <button class="icon-action-btn btn-remove btn-remove-room" title="Delete Permanently" aria-label="Delete Permanently" data-id="{{ $room->id }}">
                                         <i class="fa fa-trash"></i>
+                                        <span class="mobile-class-action-label">Delete class</span>
                                     </button>
                                 @endif
 
@@ -851,5 +857,6 @@
 @include('partials.upload-validation')
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
+@include('partials.mobile-table-details')
 </body>
 </html>
