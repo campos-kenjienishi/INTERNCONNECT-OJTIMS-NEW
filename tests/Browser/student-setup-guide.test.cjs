@@ -8,6 +8,16 @@ const context = { module: { exports: {} } };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../public/js/student/setup-tour.js'), 'utf8'), context);
 const guide = context.module.exports;
 
+test('MOA guide explains browsing, company contacts, selection lock and deferral', () => {
+    const step = guide.steps.find(step => step.target === 'moa');
+    for (const phrase of ['Add/Browse MOA', 'View MOA', 'workplace address', 'contact person', 'Use This MOA', 'locks it to your account', 'Skip this step for now']) {
+        assert.ok(step.text.includes(phrase));
+    }
+    const page = fs.readFileSync(path.join(__dirname, '../../resources/views/students/companiesup.blade.php'), 'utf8');
+    assert.ok(page.includes('Add/Browse MOA'));
+    assert.ok(!page.includes('Add Notarized MOA'));
+});
+
 test('six workflow pages lead to the dashboard without external destinations', () => {
     assert.equal(guide.steps.length, 7);
     assert.equal(guide.steps[0].path, '/student/ojtinfo');

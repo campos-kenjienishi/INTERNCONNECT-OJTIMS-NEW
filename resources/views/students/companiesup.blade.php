@@ -150,7 +150,7 @@
             </div>
             @if(empty($isLocked) && !$isInhouseOjt)
                 <button class="btn-add-moa" data-bs-toggle="modal" data-bs-target="#addMoaModal">
-                    <i class="fa fa-plus-circle"></i> Add Notarized MOA
+                    <i class="fa fa-plus-circle"></i> Add/Browse MOA
                 </button>
             @else
                 @if(isset($unlockRequest) && $unlockRequest->status === 'pending')
@@ -240,7 +240,7 @@
             </div>
             <div class="info-banner-text">
                 <h3>Notarized MOA Submission</h3>
-                <p>Upload your company's Memorandum of Agreement here. Ensure the document is properly notarized before submission. You may download or print your MOA details anytime.</p>
+                <p>Click <strong>Add/Browse MOA</strong> to browse available company MOAs or upload a new notarized MOA. Use <strong>View MOA</strong> to check the document, workplace address, and available contact details before applying. Only select <strong>Use This MOA</strong> once you have confirmed the correct company for your OJT.</p>
             </div>
         </div>
 
@@ -264,7 +264,7 @@
                             <i class="fa fa-file-contract"></i>
                         </div>
                         <h3>No MOA Submitted Yet</h3>
-                        <p>Click "Add Notarized MOA" to submit your first company MOA.</p>
+                        <p>Click "Add/Browse MOA" to explore available company MOAs or upload your company's notarized MOA.</p>
                     </div>
                 @else
                 <table id="moaTable" class="display" style="width:100%">
@@ -451,7 +451,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">
-                    <i class="fa fa-file-contract"></i> Submit Notarized MOA
+                    <i class="fa fa-file-contract"></i> Add/Browse MOA
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
