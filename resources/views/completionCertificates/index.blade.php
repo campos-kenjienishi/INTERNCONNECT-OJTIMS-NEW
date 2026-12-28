@@ -93,7 +93,7 @@
         </div>
     </header>
 
-    <div class="page-content coc-page">
+    <div class="page-content coc-page" @if($portal === 'professor') data-professor-guide="certificates" @endif>
         <div class="page-header">
             <div>
                 <h1>Certificate of <span>Completion</span></h1>
@@ -567,5 +567,8 @@ document.addEventListener('DOMContentLoaded', function () {
     <script src="{{ vasset('assets/js/voice-input.js') }}" defer></script>
 @endif
 @include('partials.mobile-table-details')
+@if($portal === 'professor')
+    @include('professor.setup-tour')
+@endif
 </body>
 </html>

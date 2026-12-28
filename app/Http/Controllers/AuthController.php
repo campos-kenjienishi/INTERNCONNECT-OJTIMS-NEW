@@ -301,6 +301,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put('loginId', $user->id);
         $request->session()->put('student_setup_guide_session', (string) Str::uuid());
+        $request->session()->put('professor_setup_guide_session', (string) Str::uuid());
         $request->session()->put('show_terms', true);
         $request->session()->put('authentication_method', $method);
 

@@ -391,7 +391,9 @@ public function companiesup(Request $request)
     })->get();
     $ojt = OJTInformation::where('studentNum', $user->studentNum)->get();
 
-    return view('students.companiesup', compact('companies', 'students', 'user','stu','ojt', 'availableLinkableCompanies', 'isLocked', 'unlockRequest', 'hasApprovedEditUnlock'));
+    $remindOjtInformation = app(\App\Services\StudentOjtInformationReminder::class)->shouldRemind($user, $companies);
+
+    return view('students.companiesup', compact('companies', 'students', 'user','stu','ojt', 'availableLinkableCompanies', 'isLocked', 'unlockRequest', 'hasApprovedEditUnlock', 'remindOjtInformation'));
 }
 
 public function linkExistingMoa(Request $request)

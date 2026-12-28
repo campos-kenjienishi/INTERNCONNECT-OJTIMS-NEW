@@ -173,6 +173,7 @@ public function home()
     return view('students.student_home', [
         'user' => $data,
         'setupGuideFirstVisit' => array_key_exists('student_setup_guide_seen_at', $data->getAttributes()) && $data->student_setup_guide_seen_at === null,
+        'remindOjtInformation' => app(\App\Services\StudentOjtInformationReminder::class)->shouldRemind($data),
         'companies' => $companies,
         'fileCount' => $fileCount,
         'announcements' => $announcements

@@ -138,7 +138,7 @@
     </div>
 
     <!-- Page Content -->
-    <div class="page-content">
+    <div class="page-content" data-professor-guide="class" data-guide-saved="{{ count($class) > 0 ? '1' : '0' }}">
 
         <!-- Page Header -->
         <div class="page-header">
@@ -163,7 +163,7 @@
         </div>
 
         <!-- Rooms Table Card -->
-        <div class="table-card">
+        <div class="table-card" data-professor-guide="enrollment">
             <div class="table-card-header">
                 <div class="table-card-header-left">
                     <div class="header-icon"><i class="fa fa-chalkboard"></i></div>
@@ -858,5 +858,6 @@
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
 @include('partials.mobile-table-details')
+@include('professor.setup-tour')
 </body>
 </html>

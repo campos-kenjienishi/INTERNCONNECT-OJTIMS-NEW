@@ -557,5 +557,6 @@
 @include('students.terms_modal')
 <script src="{{ vasset('js/mobile-utils.js') }}"></script>
 @include('partials.mobile-table-details')
+@include('professor.setup-tour')
 </body>
 </html>

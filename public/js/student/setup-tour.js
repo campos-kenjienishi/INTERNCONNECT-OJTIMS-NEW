@@ -2,7 +2,7 @@
     'use strict';
 
     const steps = [
-        { path: '/student/ojtinfo', target: 'ojt', title: 'Tell us about your OJT', text: 'Fill in your company, address, department, role, schedule, and supervisor details. Save using the page’s Save / Update button. Review existing information if it is already filled in.', confirm: 'I saved and reviewed my OJT information.', interactive: true },
+        { path: '/student/ojtinfo', target: 'ojt', title: 'Tell us about your OJT when ready', text: 'No company yet? Choose Skip for now to continue the guide and browse available MOAs. You do not need to enter placeholder company details. Before you start your OJT, return here and fill in your actual company, address, department, role, schedule, and supervisor details. Save using the page’s Save / Update button. Review existing information if it is already filled in.', confirm: 'I saved and reviewed my OJT information.', interactive: true },
         { path: '/student/class', target: 'class', title: 'Choose your professor and class', text: 'Choose your confirmed OJT professor here, then review or join the correct class. If the semester has not started or you do not know your professor yet, choose “Skip for now” to continue the tutorial. Class setup is still important: your class connects you to your professor, class announcements, and class files. You must return and choose your professor once assignments are announced.', confirm: 'I checked that this is the correct class.', interactive: true },
         { path: '/student/MOA', target: 'moa', title: 'Browse or add a notarized MOA', text: 'Click Add/Browse MOA to browse available company MOAs or upload a new notarized MOA. Search for a company and choose View MOA to see its document, workplace address, contact person, contact number, and email, if provided. You can browse before deciding where to apply. Only choose Use This MOA after confirming the correct company for your OJT: confirming your selection locks it to your account. If your company is not listed, upload its actual notarized MOA and follow the PDF and validation rules. Not ready to select or upload? Skip this step for now and return later.', interactive: true },
         { path: '/student/requirements', target: 'requirements', title: 'Know where requirements go', text: 'Submit documents under the correct Basic or Other Requirements category. Follow the page’s upload rules and review your submission status. Some categories unlock only after the required MOA and basic documents are submitted. This step explains the page; you do not need to upload anything now.' },
@@ -12,17 +12,18 @@
     ];
 
     function freshProgress() {
-        return { version: 1, status: 'new', step: 0, moaDeferred: false, classDeferred: false };
+        return { version: 1, status: 'new', step: 0, moaDeferred: false, classDeferred: false, ojtDeferred: false };
     }
 
     function normalizeProgress(value) {
         if (!value || value.version !== 1 || !['new', 'active', 'paused', 'completed'].includes(value.status)
             || !Number.isInteger(value.step) || value.step < 0 || value.step >= steps.length
             || typeof value.moaDeferred !== 'boolean' || (value.classDeferred !== undefined && typeof value.classDeferred !== 'boolean')
+            || (value.ojtDeferred !== undefined && typeof value.ojtDeferred !== 'boolean')
             || (value.status === 'completed' && value.step !== 6)) {
             return freshProgress();
         }
-        return { version: 1, status: value.status, step: value.step, moaDeferred: value.moaDeferred, classDeferred: value.classDeferred === true };
+        return { version: 1, status: value.status, step: value.step, moaDeferred: value.moaDeferred, classDeferred: value.classDeferred === true, ojtDeferred: value.ojtDeferred === true };
     }
 
     function readProgress(storage, key) {
@@ -41,6 +42,7 @@
     }
 
     function deferStep(progress) {
+        if (progress.step === 0) return { ...progress, step: 1, ojtDeferred: true };
         if (progress.step === 1) return { ...progress, step: 2, classDeferred: true };
         if (progress.step === 2) return { ...progress, step: 3, moaDeferred: true };
         return progress;
@@ -50,6 +52,7 @@
         return {
             ...progress,
             step: Math.min(progress.step + 1, steps.length - 1),
+            ojtDeferred: progress.step === 0 ? false : progress.ojtDeferred,
             classDeferred: progress.step === 1 ? false : progress.classDeferred,
             moaDeferred: progress.step === 2 ? false : progress.moaDeferred,
         };
@@ -57,6 +60,7 @@
 
     function completionReminders(progress) {
         const reminders = [];
+        if (progress.ojtDeferred) reminders.push('Important: you skipped OJT information. Return to the OJT Information page and save your actual company, address, department, role, schedule, and supervisor details before you start OJT. You can browse MOAs while you are still looking for a company.');
         if (progress.classDeferred) reminders.push('Important: professor/class setup is still pending. Return to the Class page once assignments are announced, choose your confirmed professor, and verify or join the correct class. This is important for reaching your professor, class announcements, and class files.');
         if (progress.moaDeferred) reminders.push('Reminder: you skipped MOA submission in the guide. Return to Notarized MOA when your document is ready.');
         return reminders.join('\n\n');
@@ -244,7 +248,7 @@
                 primary.disabled = !canContinue(progress.step, facts(), confirmed) || (progress.step < 6 && !visible(target));
                 let message = '';
                 if (progress.step < 6 && !visible(target)) message = 'This section is not available yet. Pause and check the page prerequisites, or go back to the previous step.';
-                else if (progress.step === 0 && (!facts().saved || dirty)) message = 'Enter at least your company name and address, then save the form. The guide will resume after the page reloads. Other details should be completed when available.';
+                else if (progress.step === 0 && (!facts().saved || dirty)) message = 'No company yet? Choose Skip for now and continue to browse MOAs. When you have a confirmed placement, save your actual OJT information before starting. If you edited this form, save it before choosing Next; skipping does not save your changes.';
                 else if (progress.step === 1) message = facts().joined
                     ? 'Verify that this class is correct before choosing Next. If your next-semester professor is not confirmed, you can skip for now—but return to the Class page as soon as assignments are announced.'
                     : 'No confirmed professor or class yet? Choose “Skip for now.” You must come back to the Class page, choose your professor, and join the correct class once assignments are announced. Skipping only defers this tutorial step.';
@@ -274,7 +278,7 @@
             confirmationWrap.hidden = mode !== 'step' || !steps[progress.step].confirm;
             root.querySelector('[data-guide-confirm-label]').textContent = steps[progress.step].confirm || '';
             back.hidden = mode !== 'step' || progress.step === 0 || progress.step === 6;
-            skip.hidden = mode === 'step' && ![1, 2].includes(progress.step);
+            skip.hidden = mode === 'step' && ![0, 1, 2].includes(progress.step);
             skip.textContent = mode === 'step' ? 'Skip for now' : 'Skip tutorial';
             primary.disabled = false;
             hint.hidden = true;
@@ -337,7 +341,7 @@
             } else if (action === 'back') { progress.step--; goToStep(); }
             else if (action === 'skip') {
                 if (mode !== 'step') pause();
-                else if ([1, 2].includes(progress.step)) { progress = deferStep(progress); goToStep(); }
+                else if ([0, 1, 2].includes(progress.step)) { progress = deferStep(progress); goToStep(); }
             } else if (action === 'next') {
                 if (mode === 'invite') { progress = freshProgress(); goToStep(); }
                 else if (mode === 'resume') goToStep();

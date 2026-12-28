@@ -122,7 +122,7 @@
             </div>
         </div>
     </div>
-    <main class="page-content">
+    <main class="page-content" data-professor-guide="requirements">
         <div class="page-header">
             <div>
                 <h1>Requirement <span>Status</span></h1>
@@ -219,5 +219,6 @@
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
 @include('partials.mobile-table-details')
+@include('professor.setup-tour')
 </body>
 </html>

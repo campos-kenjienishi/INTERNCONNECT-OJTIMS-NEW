@@ -165,6 +165,7 @@
             @endif
         </div>
 
+        @include('students.ojt-information-reminder')
         @if($isInhouseOjt)
             <div class="inhouse-active-banner">
                 <div class="inhouse-active-left">

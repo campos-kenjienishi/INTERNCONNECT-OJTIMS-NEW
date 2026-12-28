@@ -68,6 +68,27 @@
             });
         }
 
+        var professorPage = /\/professor\//i.test(window.location.pathname) || /professor/i.test(roleBadge ? roleBadge.textContent : '');
+        if (professorPage && !studentPage) {
+            var professorTutorial = document.createElement('button');
+            professorTutorial.type = 'button';
+            professorTutorial.id = 'icBtnProfessorTutorial';
+            professorTutorial.className = 'ic-speed-dial-item';
+            professorTutorial.title = 'Professor Tutorial with Bud';
+            professorTutorial.innerHTML = '<span class="ic-item-emblem"><i class="fas fa-map-signs" aria-hidden="true"></i></span><span class="ic-item-label">Professor Tutorial</span>';
+            wrapper.querySelector('#icSpeedDialMenu').appendChild(professorTutorial);
+            professorTutorial.addEventListener('click', function (event) {
+                event.stopPropagation();
+                closeSpeedDial();
+                var guide = document.getElementById('professorSetupGuide');
+                if (guide && guide.dataset.initialized === 'true') {
+                    window.dispatchEvent(new CustomEvent('internconnect:open-professor-guide'));
+                } else {
+                    window.location.assign('/professor/home?setup-guide=1');
+                }
+            });
+        }
+
         // Inject Voice Guide Modal
         if (!document.getElementById("voiceInputGuideModal")) {
             var modalEl = document.createElement("div");

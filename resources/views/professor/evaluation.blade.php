@@ -11,6 +11,7 @@
     :pageSubtitleHtml="$evaluationSubtitleHtml"
 >
     <link rel="stylesheet" href="{{ vasset('css/professor/evaluation.css') }}">
+    <div data-professor-guide="template" data-guide-saved="{{ $template ? '1' : '0' }}">
 
     @if(session('success'))
         <div class="flash-alert success">{{ session('success') }}</div>
@@ -154,6 +155,7 @@
         </div>
     @endif
 
+    </div>
     <div class="bud-ai-insight-card section-gap evaluation-insight-card">
         <div class="bud-ai-header">
             <div class="bud-ai-brand">
@@ -214,7 +216,7 @@
         </div>
     </div>
 
-    <div class="card-shell section-gap">
+    <div class="card-shell section-gap" data-professor-guide="evaluations">
         <div class="card-header-shell">
             <h2><span class="header-icon"><i class="fa fa-door-open"></i></span> Student Evaluation Status by Class</h2>
             <span class="badge-like secondary">{{ $classroomsTotal }} Classes</span>

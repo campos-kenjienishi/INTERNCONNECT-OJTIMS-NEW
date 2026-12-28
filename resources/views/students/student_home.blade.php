@@ -138,6 +138,7 @@
             </div>
         </div>
 
+        @include('students.ojt-information-reminder')
         <div class="welcome-banner">
             <div class="welcome-text">
                 <h2>Welcome to your student dashboard</h2>
