@@ -20,6 +20,8 @@ Bud introduces the professor workspace in this order:
 - Mandatory terms / password dialogs and unrelated application confirmations take priority. Mobile instructions can be minimized while entering fields. The shared student spotlight styling supports both guides without changing student behavior.
 - Progress is browser-local metadata only under `internconnect.professor-setup.v1.<userId>`, with sessionStorage fallback. A per-login session nonce prevents an interrupted tutorial reopening automatically on a later login. Storage failure is explained; pausing restores normal page use.
 - Existing permissions, validation, form submissions, and ownership rules remain authoritative. Guide completion proves neither setup completeness nor approval.
+- The COC professor portal follows the existing coordinator-to-professor role inheritance. A coordinator using Professor View sees only certificates assigned to their linked professor profile, never the coordinator-wide list. Without a linked professor profile, the page shows an empty list so the explanation step remains available. Professor review actions still require an owned certificate; ordinary professors gain no coordinator access.
+- Welcome and resume panels hide the contextual hint when there is no message, rather than rendering an empty yellow notice. Informational hints remain visible during actual guide steps.
 
 ## Deployment
 

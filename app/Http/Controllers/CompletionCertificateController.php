@@ -156,16 +156,16 @@ class CompletionCertificateController extends Controller
     public function professorIndex(Request $request)
     {
         $user = $this->currentUser(2);
-        $professor = Professor::where('user_id', $user->id)->firstOrFail();
+        $professor = Professor::where('user_id', $user->id)->first();
         $perPage = $this->reviewPerPage($request);
         $records = $this->reviewQuery($request)
-            ->where('professor_id', $professor->id)
+            ->when($professor, fn ($query) => $query->where('professor_id', $professor->id), fn ($query) => $query->whereRaw('1 = 0'))
             ->paginate($perPage)
             ->withQueryString();
 
         return view('completionCertificates.index', $this->viewData('professor', $user, array_merge(
             compact('professor', 'records'),
-            $this->reviewFilterOptions($professor->id)
+            $this->reviewFilterOptions($professor?->id ?? 0)
         )));
     }
 
@@ -389,7 +389,8 @@ class CompletionCertificateController extends Controller
     private function currentUser(int $role): User
     {
         $user = User::find(Session::get('loginId'));
-        abort_unless($user && (int) $user->role === $role, 403);
+        $allowedRoles = $role === 2 ? [1, 2] : [$role];
+        abort_unless($user && in_array((int) $user->role, $allowedRoles, true), 403);
 
         return $user;
     }
