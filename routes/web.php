@@ -193,6 +193,7 @@ Route::middleware([
 // ─── PROFESSOR (role 2) ─────────────────────────────────────────────
 
 Route::middleware(['auth.session.custom', 'role:2'])->group(function () {
+    Route::post('/professor/setup-guide/welcome', [\App\Http\Controllers\ProfessorSetupGuideController::class, 'acknowledgeWelcome'])->name('professor.setup-guide.welcome');
     Route::get('/professor/home',[AuthController::class,'professor_home'])->name('professor_home');
     Route::get('/professor/analytics',[AuthController::class,'professorAnalytics'])->name('professor.analytics');
     Route::get('/professor/analytics/data',[AuthController::class,'professorAnalyticsData'])->name('professor.analytics.data');

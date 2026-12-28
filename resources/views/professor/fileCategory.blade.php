@@ -139,7 +139,7 @@
     </div>
 
     <!-- Page Content -->
-    <div class="page-content">
+    <div class="page-content" data-professor-guide="categories" data-guide-saved="{{ count($files) > 0 ? '1' : '0' }}">
 
         <!-- Page Header -->
         <div class="page-header">
@@ -377,5 +377,6 @@
 @include('partials.password-setup-modal')
 <script src="{{ vasset('assets/js/voice-input.js') }}"></script>
 @include('partials.mobile-table-details')
+@include('professor.setup-tour')
 </body>
 </html>

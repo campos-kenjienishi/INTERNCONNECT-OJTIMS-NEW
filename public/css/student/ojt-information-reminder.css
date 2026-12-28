@@ -1,0 +1,18 @@
+.ojt-information-reminder { display:flex; align-items:flex-start; gap:16px; margin:0 0 24px; padding:20px; border:1px solid #f2d795; border-radius:16px; background:#fffaf0; color:#5c421a; }
+.ojt-information-reminder-icon { display:flex; align-items:center; justify-content:center; flex:0 0 40px; height:40px; border-radius:12px; background:#fef0c7; color:#a75b11; font-size:20px; }
+.ojt-information-reminder-copy { flex:1; min-width:0; }
+.ojt-information-reminder h2 { margin:0 0 8px; font-size:15px; line-height:1.5; font-weight:700; }
+.ojt-information-reminder p { margin:0; font-size:12px; line-height:1.8; overflow-wrap:anywhere; }
+.ojt-information-reminder p.ojt-information-reminder-hint { margin-top:8px; color:#846736; }
+.ojt-information-reminder-action { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; gap:8px; min-height:44px; padding:10px 14px; border:1px solid #e8cc8e; border-radius:10px; background:#fff; color:#85430e; text-decoration:none; font-size:12px; font-weight:600; line-height:1.5; }
+.ojt-information-reminder-action:hover { background:#fff1d1; color:#68300b; }
+.ojt-information-reminder-action:focus-visible { outline:3px solid #ba741d; outline-offset:3px; }
+body.dark-mode .ojt-information-reminder { background:#332919; border-color:#66502b; color:#f8e7c4; }
+body.dark-mode .ojt-information-reminder p.ojt-information-reminder-hint { color:#dec28f; }
+body.dark-mode .ojt-information-reminder-action { background:#42331d; border-color:#806237; color:#ffe6b3; }
+@media (max-width:900px) {
+    .ojt-information-reminder { flex-wrap:wrap; gap:12px; padding:16px; }
+    .ojt-information-reminder-copy { flex-basis:calc(100% - 52px); }
+    .ojt-information-reminder-action { flex:1 1 100%; }
+}
+@media print { .ojt-information-reminder { display:none!important; } }

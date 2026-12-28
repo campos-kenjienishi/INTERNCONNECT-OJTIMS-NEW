@@ -35,7 +35,7 @@ test('invalid, stale, missing and corrupt progress resets safely', () => {
 
 test('only tutorial metadata is retained, never student form values', () => {
     const progress = guide.normalizeProgress({ version: 1, status: 'active', step: 2, moaDeferred: true, companyName: 'Private company', email: 'private@example.test' });
-    assert.equal(Object.keys(progress).sort().join(','), 'classDeferred,moaDeferred,status,step,version');
+    assert.equal(Object.keys(progress).sort().join(','), 'classDeferred,moaDeferred,ojtDeferred,status,step,version');
     assert.equal(progress.moaDeferred, true);
 });
 
@@ -106,8 +106,34 @@ test('reviewing the class later clears only the class reminder', () => {
     assert.equal(guide.completionReminders(moaReviewed), '');
 });
 
-test('the mandatory OJT tutorial step still cannot be skipped', () => {
+test('OJT information can be deferred for browsing without saving placeholder information', () => {
     const progress = { ...guide.freshProgress(), status: 'active' };
-    assert.equal(guide.deferStep(progress), progress);
+    const deferred = guide.deferStep(progress);
+    assert.equal(deferred.step, 1);
+    assert.equal(deferred.ojtDeferred, true);
     assert.equal(progress.step, 0);
+    assert.ok(guide.steps[0].text.includes('Skip for now'));
+    assert.ok(guide.steps[0].text.includes('Before you start your OJT'));
+    assert.ok(guide.completionReminders(deferred).includes('before you start OJT'));
+    assert.equal(guide.canContinue(0, { saved: false, dirty: false }, false), false);
+});
+
+test('all three early setup steps can be deferred and remembered without losing older progress', () => {
+    const older = guide.normalizeProgress({ version: 1, status: 'paused', step: 4, moaDeferred: true });
+    assert.equal(older.step, 4);
+    assert.equal(older.ojtDeferred, false);
+    const skipped = guide.deferStep(guide.deferStep(guide.deferStep({ ...guide.freshProgress(), status: 'active' })));
+    const restored = guide.readProgress({ getItem: () => JSON.stringify(skipped) }, 'test');
+    assert.equal(restored.step, 3);
+    assert.equal(restored.ojtDeferred, true);
+    assert.equal(restored.classDeferred, true);
+    assert.equal(restored.moaDeferred, true);
+    const reminders = guide.completionReminders(restored);
+    assert.ok(reminders.includes('OJT Information'));
+    assert.ok(reminders.includes('Class page'));
+    assert.ok(reminders.includes('skipped MOA'));
+    const reviewed = guide.advanceStep({ ...restored, step: 0 });
+    assert.equal(reviewed.ojtDeferred, false);
+    assert.equal(reviewed.classDeferred, true);
+    assert.equal(reviewed.moaDeferred, true);
 });
