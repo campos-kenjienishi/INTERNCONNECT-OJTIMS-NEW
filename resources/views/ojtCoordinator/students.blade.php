@@ -256,7 +256,7 @@
                                 @foreach(['ongoing' => 'OJT Ongoing', 'completed' => 'OJT Completed', 'legacy_inactive' => 'Legacy Inactive', 'all' => 'All OJT Records'] as $value => $label)
                                     <option value="{{ $value }}" @selected(($selectedOjtStatus ?? 'ongoing') === $value)>{{ $label }}</option>
                                 @endforeach
-                            </select><button type="submit" class="btn btn-outline-secondary student-status-apply">Apply</button>
+                            </select>
                             </div>
                         </form>
                     <div class="table-inline-filter">
@@ -279,7 +279,7 @@
                     </div>
                     <div class="student-count-badge">
                         <i class="fa fa-users"></i>
-                        {{ $totalStudents }} {{ $totalStudents == 1 ? 'student' : 'students' }}
+                        <span id="filtered-student-count" role="status" aria-live="polite">{{ $totalStudents }} {{ $totalStudents == 1 ? 'student' : 'students' }}</span>
                     </div>
                 </div>
             </div>

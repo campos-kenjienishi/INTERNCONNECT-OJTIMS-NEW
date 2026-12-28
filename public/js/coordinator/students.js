@@ -42,6 +42,17 @@
             ]
         });
 
+        const updateStudentCount = function () {
+            const count = table.rows({ search: 'applied' }).count();
+            $('#filtered-student-count').text(`${count} ${count === 1 ? 'student' : 'students'}`);
+        };
+        table.on('draw', updateStudentCount);
+        updateStudentCount();
+
+        $('#ojt-status-filter').on('change', function () {
+            this.form.requestSubmit();
+        });
+
         $('#courseFilter').on('change', function () {
             const value = $(this).val();
             table.column(1).search(value || '', false, true).draw();

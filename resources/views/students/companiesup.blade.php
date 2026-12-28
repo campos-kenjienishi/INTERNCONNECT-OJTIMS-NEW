@@ -343,7 +343,12 @@
                                     <button type="button" class="icon-action-btn btn-print"
                                         title="Print PDF"
                                         aria-label="Print PDF"
-                                        onclick="openPdfPreview('{{ route('moa.file.preview', $company->id) }}')">
+                                        data-company-name="{{ $company->company_name }}"
+                                        data-company-address="{{ $company->company_address }}"
+                                        data-company-rep="{{ $company->company_rep }}"
+                                        data-company-no="{{ $company->companyNo }}"
+                                        data-company-email="{{ $company->company_email }}"
+                                        onclick="openPdfPreview('{{ route('moa.file.preview', $company->id) }}', this.dataset)">
                                         <i class="fa fa-print"></i>
                                     </button>
                                     @if($renewalCount > 0)
@@ -496,6 +501,11 @@
                                         <div class="existing-moa-buttons">
                                             <button type="button"
                                                 class="btn-modal-close view-btn"
+                                                data-company-name="{{ $linkableCompany->company_name }}"
+                                                data-company-address="{{ $linkableCompany->company_address }}"
+                                                data-company-rep="{{ $linkableCompany->company_rep }}"
+                                                data-company-no="{{ $linkableCompany->companyNo }}"
+                                                data-company-email="{{ $linkableCompany->company_email }}"
                                                 data-url="{{ route('moa.file.preview', $linkableCompany->id) }}">
                                                 <i class="fa fa-eye me-1"></i> View MOA
                                             </button>
@@ -775,17 +785,29 @@
 </div>
 
 <!-- =============== VIEW / PRINT MODAL =============== -->
-<div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+<div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true" aria-labelledby="moaPreviewTitle">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fa fa-eye"></i> Document Preview
+                <h5 class="modal-title" id="moaPreviewTitle">
+                    <i class="fa fa-building"></i> MOA &amp; Company Information
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body" style="padding: 0; height: 75vh;">
-                <iframe id="viewIframe" style="width:100%; height:100%; border:none;"></iframe>
+            <div class="modal-body moa-preview-body">
+                <section id="moaCompanyDetails" class="moa-company-details" aria-labelledby="moaCompanyName" hidden>
+                    <h2 id="moaCompanyName"></h2>
+                    <p class="moa-company-tip">Interested in applying? Check the workplace address and contact the company to ask about available OJT positions.</p>
+                    <dl class="moa-company-grid">
+                        <div><dt><i class="fa fa-map-marker-alt" aria-hidden="true"></i> Workplace address</dt><dd id="moaCompanyAddress"></dd></div>
+                        <div><dt><i class="fa fa-user" aria-hidden="true"></i> Contact person / representative</dt><dd id="moaCompanyRep"></dd></div>
+                        <div><dt><i class="fa fa-phone" aria-hidden="true"></i> Contact number</dt><dd id="moaCompanyNo"></dd></div>
+                        <div><dt><i class="fa fa-envelope" aria-hidden="true"></i> Email address</dt><dd id="moaCompanyEmail"></dd></div>
+                    </dl>
+                    <p class="moa-company-note">Details are based on the company record. Confirm the work location, contact person, and application requirements directly with the company.</p>
+                </section>
+                <h2 class="moa-document-heading">Notarized MOA document</h2>
+                <iframe id="viewIframe" title="Notarized MOA document"></iframe>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn-modal-close" data-bs-dismiss="modal">
