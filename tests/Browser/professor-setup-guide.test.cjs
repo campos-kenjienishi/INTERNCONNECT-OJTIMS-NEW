@@ -110,6 +110,7 @@ test('professor guide welcome, interaction gates, deferred setup, replay and mob
         await waitFor('document.querySelector("#professorGuideTitle").textContent.includes("Bud")');
         assert.equal(welcomeCalls, 1);
         assert.equal(await evaluate('document.querySelector("#professorSetupGuide [data-guide-layer]").hidden'), false);
+        assert.equal(await evaluate('document.querySelector("#professorSetupGuide [data-guide-hint]").hidden'), true);
         await click('skip');
         assert.equal(await evaluate('document.querySelector("#professorSetupGuide [data-guide-layer]").hidden'), true);
         await command('Page.reload');
@@ -117,8 +118,10 @@ test('professor guide welcome, interaction gates, deferred setup, replay and mob
         assert.equal(await evaluate('document.querySelector("#professorSetupGuide [data-guide-layer]").hidden'), true);
         assert.equal(welcomeCalls, 1);
         await evaluate('window.dispatchEvent(new CustomEvent("internconnect:open-professor-guide"))');
+        assert.equal(await evaluate('document.querySelector("#professorSetupGuide [data-guide-hint]").hidden'), true);
         await click('next');
         await onStep(0);
+        assert.equal(await evaluate('document.querySelector("#professorSetupGuide [data-guide-hint]").hidden'), false);
         assert.equal(await evaluate('document.querySelector("#professorSetupGuide [data-guide-action=next]").disabled'), true);
         await evaluate('document.querySelector("#outside").click()');
         assert.equal(await evaluate('window.outsideClicks'), 0);
@@ -159,6 +162,7 @@ test('professor guide welcome, interaction gates, deferred setup, replay and mob
         await click('next');
         assert.equal(await evaluate('JSON.parse(localStorage.getItem("internconnect.professor-setup.v1.42")).status'), 'completed');
         await evaluate('window.dispatchEvent(new CustomEvent("internconnect:open-professor-guide"))');
+        assert.equal(await evaluate('document.querySelector("#professorSetupGuide [data-guide-hint]").hidden'), true);
         await click('next');
         await onStep(0);
         loginKey = 'login-two';

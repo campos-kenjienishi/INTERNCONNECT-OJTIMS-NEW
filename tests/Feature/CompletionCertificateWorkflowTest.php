@@ -150,6 +150,60 @@ class CompletionCertificateWorkflowTest extends TestCase
         $this->assertEqualsCanonicalizing(['2025-2026', '2026-2027'], $view->getData()['schoolYears']->all());
     }
 
+    public function test_coordinator_professor_view_without_a_professor_profile_is_empty_not_forbidden(): void
+    {
+        Session::put('loginId', 3);
+        $view = $this->controller()->professorIndex(Request::create('/professor/completion-certificates', 'GET'));
+        $this->assertSame('professor', $view->getData()['portal']);
+        $this->assertSame(0, $view->getData()['records']->total());
+        $this->assertCount(0, $view->getData()['programs']);
+        $this->assertCount(0, $view->getData()['schoolYears']);
+        $html = $view->with('errors', new \Illuminate\Support\ViewErrorBag())->render();
+        $this->assertStringContainsString('data-professor-guide="certificates"', $html);
+        $this->assertStringContainsString('id="professorSetupGuide"', $html);
+    }
+
+    public function test_coordinator_professor_view_only_lists_certificates_assigned_to_its_professor_profile(): void
+    {
+        DB::table('professors')->insert(['id' => 8, 'user_id' => 3, 'full_name' => 'Coordinator One']);
+        $ownCertificate = (array) DB::table('completion_certificates')->where('id', 20)->first();
+        $ownCertificate['id'] = 21;
+        $ownCertificate['professor_id'] = 8;
+        DB::table('completion_certificates')->insert($ownCertificate);
+        Session::put('loginId', 3);
+        $records = $this->controller()->professorIndex(Request::create('/professor/completion-certificates', 'GET'))->getData()['records'];
+        $this->assertSame(1, $records->total());
+        $this->assertSame(21, $records->first()->id);
+        $this->controller()->professorApprove(CompletionCertificate::findOrFail(21));
+        $this->assertDatabaseHas('completion_certificates', ['id' => 21, 'status' => CompletionCertificate::PENDING_COORDINATOR, 'professor_reviewed_by' => 3]);
+    }
+
+    public function test_coordinator_professor_review_cannot_endorse_another_professors_certificate(): void
+    {
+        DB::table('professors')->insert(['id' => 8, 'user_id' => 3, 'full_name' => 'Coordinator One']);
+        Session::put('loginId', 3);
+        try {
+            $this->controller()->professorApprove(CompletionCertificate::findOrFail(20));
+            $this->fail('Professor-view ownership must still be enforced.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(404, $exception->getStatusCode());
+        }
+        $this->assertDatabaseHas('completion_certificates', ['id' => 20, 'status' => CompletionCertificate::PENDING_PROFESSOR, 'professor_reviewed_by' => null]);
+    }
+
+    public function test_professor_access_does_not_grant_coordinator_access_and_students_cannot_review(): void
+    {
+        foreach ([['professorIndex', 1], ['coordinatorIndex', 2]] as [$method, $userId]) {
+            Session::put('loginId', $userId);
+            try {
+                $this->controller()->{$method}(Request::create('/completion-certificates', 'GET'));
+                $this->fail('The wrong role must not access this portal.');
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+                $this->assertSame(403, $exception->getStatusCode());
+            }
+        }
+    }
+
     public function test_review_portals_render_labeled_filter_fields(): void
     {
         foreach (['professor' => 2, 'coordinator' => 3] as $portal => $userId) {

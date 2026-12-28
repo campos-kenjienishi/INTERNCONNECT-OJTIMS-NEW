@@ -27,7 +27,7 @@
                 </div>
                 <p class="setup-guide-bud-message" data-guide-bud-message></p>
                 <p id="professorGuideDescription"></p>
-                <p class="setup-guide-hint" data-guide-hint role="status" aria-live="polite"></p>
+                <p class="setup-guide-hint" data-guide-hint role="status" aria-live="polite" hidden></p>
                 <label class="setup-guide-confirm" data-guide-confirm-wrap hidden><input type="checkbox" data-guide-confirm><span>I saved or reviewed this setup.</span></label>
                 <p class="setup-guide-storage" data-guide-storage hidden>Progress cannot be saved in this browser. Changing pages may reset the guide. You can still use the system normally by pausing.</p>
                 <div class="setup-guide-actions">

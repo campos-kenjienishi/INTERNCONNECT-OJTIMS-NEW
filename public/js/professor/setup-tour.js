@@ -151,12 +151,15 @@
                     : steps[progress.step].setup ? dirty ? 'You have unsaved changes. Save with the real form button, or skip this step and return later.' : saved() ? 'Review the saved setup, then tick the confirmation to continue. You can minimize these instructions while working.' : 'Create the real setup when ready, or choose Skip for now. The tutorial will not create records for you.'
                     : 'Explanation only. No approval, submission, or deletion is needed. Use Next to continue.';
             }
+            hint.hidden = mode !== 'step' || !hint.textContent.trim();
             position();
         }
 
         function open(nextMode) {
             if (!mode) previousFocus = document.activeElement;
             mode = nextMode;
+            hint.textContent = '';
+            hint.hidden = true;
             confirmation.checked = false;
             panel.classList.remove('is-minimized');
             const minimize = root.querySelector('[data-guide-action="minimize"]');
