@@ -69,9 +69,20 @@ window.confirmStudentRemove = function(companyId, companyName, isOwner) {
 };
 
 // PDF preview / print modal
-window.openPdfPreview = function(url) {
+window.openPdfPreview = function(url, company = {}) {
     const iframe = document.getElementById('viewIframe');
     const modalEl = document.getElementById('viewModal');
+    const details = document.getElementById('moaCompanyDetails');
+    if (details) details.hidden = !company.companyName;
+    for (const field of ['Name', 'Address', 'Rep', 'No', 'Email']) {
+        const element = document.getElementById(`moaCompany${field}`);
+        const value = company[`company${field}`];
+        if (element) element.textContent = value && value.trim() ? value.trim() : 'Not provided';
+    }
+    if (modalEl) {
+        const body = modalEl.querySelector('.moa-preview-body');
+        if (body) body.scrollTop = 0;
+    }
     if (iframe) iframe.src = url;
     if (modalEl) new bootstrap.Modal(modalEl).show();
 };
@@ -406,7 +417,7 @@ document.addEventListener('click', function(e) {
     const btn = e.target.closest('.view-btn');
     if (btn) {
         const url = btn.getAttribute('data-url');
-        if (url) window.openPdfPreview(url);
+        if (url) window.openPdfPreview(url, btn.dataset);
     }
 });
 

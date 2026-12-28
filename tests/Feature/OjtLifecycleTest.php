@@ -342,6 +342,7 @@ class OjtLifecycleTest extends TestCase
         $xpath = new \DOMXPath($document);
         $this->assertSame(1, $xpath->query('//div[contains(@class,"student-list-filters")]/form[contains(@class,"student-status-filter")]')->length);
         $this->assertSame(0, $xpath->query('//form[contains(@class,"student-status-filter")]//select[@id="courseFilter" or @id="schoolYearFilter"]')->length);
-        $this->assertSame(1, $xpath->query('//div[contains(@class,"student-status-controls")]/button[@type="submit"]')->length);
+        $this->assertSame(0, $xpath->query('//div[contains(@class,"student-status-controls")]/button[@type="submit"]')->length);
+        $this->assertSame(1, $xpath->query('//span[@id="filtered-student-count" and @aria-live="polite"]')->length);
     }
 }
